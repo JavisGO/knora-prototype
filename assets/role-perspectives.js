@@ -246,13 +246,14 @@
   function applyResourceScope() {
     if (currentFile() !== "portal-resources.html") return;
     var personal = isPersonalSpace(), admin = roleKey === "knowledge-admin" && isManagedSpace(), readOnly = !personal && !admin;
+    var canAccessDataSource = config.dataSource || !!window.KnoraDataSourceAccess?.hasAccess();
     body.classList.toggle("role-public-readonly", readOnly);
     body.classList.toggle("role-space-admin", admin);
     body.classList.toggle("role-personal-space", personal);
-    body.classList.toggle("role-can-connect-data", !!config.dataSource);
+    body.classList.toggle("role-can-connect-data", !!canAccessDataSource);
 
     document.querySelectorAll("[data-open-datasource-manager],.ds-add-trigger").forEach(function (node) {
-      node.classList.toggle("role-view-hidden", !config.dataSource);
+      node.classList.toggle("role-view-hidden", !canAccessDataSource);
     });
     document.querySelectorAll("button").forEach(function (button) {
       var label = text(button);
@@ -260,7 +261,8 @@
       var dataSourceControl = button.matches("[data-open-datasource-manager],.ds-add-trigger") || /新增数据源|连接数据源/.test(label);
       var shouldHide = (spaceConfig && !admin) || (readOnly && managementButton(button) && !/查看|详情|历史版本|下载/.test(label));
       if (button.closest(".pr2-directory") || button.matches("[data-pr2-space],[data-pr2-scope]")) shouldHide = false;
-      if (dataSourceControl && config.dataSource) shouldHide = false;
+      if (dataSourceControl && canAccessDataSource) shouldHide = false;
+      if (button.closest(".ds-manager")) shouldHide = false;
       button.classList.toggle("role-view-hidden-control", shouldHide);
     });
     document.querySelectorAll(".data-admin-menu,.ontology-object-actions,.pr2-row-actions,.pr2-command").forEach(function (group) {
