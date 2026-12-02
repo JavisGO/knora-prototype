@@ -8,3 +8,13 @@
 .ct-test-inputs label.ct-test-param-row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin:16px 0}.ct-test-param-name{padding-top:11px;overflow-wrap:anywhere}.ct-test-param-value{min-width:0}.ct-test-inputs .ct-test-param-value input,.ct-test-inputs .ct-test-param-value select,.ct-test-inputs .ct-test-param-value textarea{width:100%;box-sizing:border-box;margin:0 0 6px}.ct-test-inputs .ct-test-param-value small{display:block;margin:0;color:#8592a6}.ct-test-param-value .ct-test-field-error{display:block;margin-top:4px}
 
 .ct-test-param-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}.ct-test-drawer .ct-test-param-heading h3{margin:0}.ct-test-drawer .ct-test-param-heading button{padding:7px 12px;font-size:13px;flex-shrink:0}.ct-test-inputs .ct-test-param-note{display:block;margin:18px 0 0;padding-top:14px;border-top:1px solid #e6ecf4;font-size:12px;line-height:1.7;color:#8592a6}.ct-test-inputs label.ct-test-param-row{grid-template-columns:130px minmax(0,1fr);gap:16px;margin:18px 0}.ct-test-param-name{font-weight:500;line-height:22px}.ct-test-param-value small{font-size:12px;line-height:1.6}.ct-test-param-value input:focus,.ct-test-param-value select:focus,.ct-test-param-value textarea:focus{outline:2px solid #d8e7ff;outline-offset:1px;border-color:#6c9eff}
+
+/* 工具模块内嵌：可编辑工具集区置于原工具集列表上方，原列表与分页保持不变 */
+.ct-host{display:block}
+.ct-page .ct-views{margin:0 0 18px;flex-wrap:wrap;row-gap:10px}
+.ct-page .ct-search-wrap input{width:260px;border:1px solid #d5dbea;border-radius:8px;padding:8px 10px;color:#132547;background:#fff;box-sizing:border-box;font:inherit}
+.ct-page .ct-views-title{font-size:13px;color:#1d2f4b;white-space:nowrap}
+.ct-page .ct-views-note{font-size:12px;color:#8792a4}
+.ct-page .ct-views .ct-search-wrap{display:inline-flex}
+.ct-page .ct-views .spacer{flex:1}
+@media (max-width:760px){.ct-page .ct-search-wrap input{width:100%}}
