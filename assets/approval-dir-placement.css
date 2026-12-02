@@ -1,0 +1,629 @@
+/* 审批详情 · 存放目录（需求 C）
+ * 沿用 portal-mine-approval-v2.css 的配色（#176ef3 主色 / #e1e6ed 描边 / 8px 圆角）与 7–10px 字号。
+ */
+
+/* ---------- 线上结构：两行四列信息区 ---------- */
+.portal-mine-v2 .approval-detail-info {
+  padding: 13px;
+  border: 1px solid #e1e6ed;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+.portal-mine-v2 .approval-detail-info dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px 14px;
+  margin: 0;
+}
+.portal-mine-v2 .approval-detail-info dt {
+  color: #929dad;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-detail-info dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  color: #33435b;
+  font-size: 9px;
+}
+.portal-mine-v2 .approval-detail-info dd + dd {
+  margin-top: 2px;
+}
+.portal-mine-v2 .approval-dir-modal {
+  width: min(760px, 94vw);
+}
+.portal-mine-v2 .approval-dir-modal .approval-v2-modal-body > .approval-detail-online > .approval-v2-modal-note {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #e7ebf0;
+}
+.portal-mine-v2 .approval-dir-modal .approval-v2-modal-body > .approval-detail-online > .approval-v2-modal-note b {
+  font-size: 9px;
+}
+.portal-mine-v2 .approval-dir-modal .approval-v2-modal-body > .approval-detail-online > .approval-v2-modal-note p {
+  margin: 4px 0 0;
+  color: #56657b;
+  font-size: 8px;
+}
+
+/* ---------- 存放目录区块 ---------- */
+.portal-mine-v2 .approval-dir-card {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid #bcd7fb;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #f2f8ff 0%, #eaf3ff 100%);
+}
+.portal-mine-v2 .approval-dir-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.portal-mine-v2 .approval-dir-card-head > div {
+  min-width: 0;
+  flex: 1;
+}
+.portal-mine-v2 .approval-dir-card-head h3 {
+  margin: 0;
+  color: #1c3a63;
+  font-size: 10px;
+}
+.portal-mine-v2 .approval-dir-card-head p {
+  margin: 3px 0 0;
+  color: #6f8199;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-dir-edit {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid #176ef3;
+  border-radius: 5px;
+  background: #176ef3;
+  color: #fff;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.portal-mine-v2 .approval-dir-edit[disabled] {
+  border-color: #d6dee8;
+  background: #eef1f6;
+  color: #98a3b3;
+  cursor: not-allowed;
+}
+.portal-mine-v2 .approval-dir-path {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid #d8e6fa;
+  border-radius: 7px;
+  background: #fff;
+}
+.portal-mine-v2 .approval-dir-path i {
+  font-style: normal;
+  font-size: 11px;
+}
+.portal-mine-v2 .approval-dir-path b {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #1f3352;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-mine-v2 .approval-dir-path em {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #e6f6ee;
+  color: #168866;
+  font-size: 7px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.portal-mine-v2 .approval-dir-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 8px;
+}
+.portal-mine-v2 .approval-dir-checks .ok {
+  color: #168866;
+}
+.portal-mine-v2 .approval-dir-checks .warn {
+  color: #b76b00;
+  font-weight: 700;
+}
+.portal-mine-v2 .approval-dir-readonly {
+  margin: 9px 0 0;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #eef1f5;
+  color: #6d7a8c;
+  font-size: 8px;
+}
+
+/* ---------- 多级审批调整记录 ---------- */
+.portal-mine-v2 .approval-dir-history {
+  margin-top: 9px;
+  border-top: 1px dashed #cfe0f8;
+  padding-top: 8px;
+}
+.portal-mine-v2 .approval-dir-history > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #2f4d78;
+  cursor: pointer;
+  font-size: 8px;
+  list-style: none;
+}
+.portal-mine-v2 .approval-dir-history > summary::-webkit-details-marker {
+  display: none;
+}
+.portal-mine-v2 .approval-dir-history > summary > span {
+  color: #176ef3;
+  transition: transform 0.15s;
+}
+.portal-mine-v2 .approval-dir-history[open] > summary > span {
+  transform: rotate(180deg);
+}
+.portal-mine-v2 .approval-dir-history ol {
+  margin: 8px 0 0;
+  padding: 0 0 0 14px;
+  color: #5a6b82;
+  font-size: 8px;
+}
+.portal-mine-v2 .approval-dir-history li {
+  margin-bottom: 6px;
+  line-height: 1.6;
+}
+.portal-mine-v2 .approval-dir-history li b {
+  color: #1f3352;
+}
+.portal-mine-v2 .approval-dir-history li span {
+  margin-left: 6px;
+  color: #98a3b3;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-dir-history li em {
+  display: block;
+  color: #45536a;
+  font-style: normal;
+}
+
+/* ---------- 审批链节点（名称 / 方式 / 审批人 / 状态） ---------- */
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes li {
+  align-items: flex-start;
+  padding: 9px 10px;
+  border: 1px solid #e1e6ed;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes li.current {
+  border-color: #bcd7fb;
+  background: #f1f7ff;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes li.current i {
+  background: #176ef3;
+  color: #fff;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes li > div {
+  min-width: 0;
+  flex: 1;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes b {
+  font-size: 9px;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes span {
+  margin-top: 3px;
+  color: #8290a3;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes .approval-chain-mode {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  background: #edf4ff;
+  color: #176ef3;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-v2-chain.approval-chain-nodes .approval-chain-status {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 7px;
+  font-style: normal;
+}
+
+/* ---------- 演示态切换 ---------- */
+.portal-mine-v2 .approval-dir-demo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px dashed #cfd9e6;
+  border-radius: 7px;
+  background: #f7f9fc;
+}
+.portal-mine-v2 .approval-dir-demo > span {
+  color: #98a3b3;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-dir-demo button {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid #d9e0ea;
+  border-radius: 12px;
+  background: #fff;
+  color: #56657b;
+  font-size: 7px;
+}
+.portal-mine-v2 .approval-dir-demo button.active {
+  border-color: #176ef3;
+  background: #edf4ff;
+  color: #176ef3;
+  font-weight: 700;
+}
+
+/* ---------- 目录选择抽屉 ---------- */
+.approval-dir-drawer-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  background: rgba(20, 30, 45, 0.4);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.approval-dir-drawer-mask.show {
+  opacity: 1;
+}
+.approval-dir-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(430px, 94vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: -18px 0 48px rgba(11, 27, 49, 0.2);
+  transform: translateX(24px);
+  transition: transform 0.2s ease-out;
+}
+.approval-dir-drawer-mask.show .approval-dir-drawer {
+  transform: translateX(0);
+}
+.approval-dir-drawer > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid #e5eaf0;
+}
+.approval-dir-drawer > header > div {
+  min-width: 0;
+  flex: 1;
+}
+.approval-dir-drawer > header span {
+  color: #98a3b3;
+  font-size: 7px;
+}
+.approval-dir-drawer > header h2 {
+  margin: 3px 0 0;
+  color: #1f3352;
+  font-size: 13px;
+}
+.approval-dir-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: #f1f4f7;
+  color: #65758a;
+  font-size: 16px;
+  line-height: 1;
+}
+.approval-dir-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 18px 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #f4f7fb;
+  font-size: 8px;
+}
+.approval-dir-target > span {
+  color: #98a3b3;
+  font-size: 7px;
+}
+.approval-dir-target b {
+  color: #1f3352;
+  font-size: 9px;
+}
+.approval-dir-target em {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #eef1f5;
+  color: #7c8796;
+  font-size: 7px;
+  font-style: normal;
+}
+.approval-dir-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 18px 0;
+  padding: 0 9px;
+  height: 30px;
+  border: 1px solid #dce2ea;
+  border-radius: 6px;
+  color: #98a3b3;
+  font-size: 9px;
+}
+.approval-dir-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  font-size: 8px;
+}
+.approval-dir-tree {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 12px 16px;
+}
+.approval-dir-node-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding-right: 8px;
+  border-radius: 6px;
+}
+.approval-dir-node-row:hover {
+  background: #f7f9fc;
+}
+.approval-dir-node-row.selected {
+  background: #edf4ff;
+}
+.approval-dir-node-row.locked {
+  background: #fafbfc;
+}
+.approval-dir-toggle {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #7c8796;
+  font-size: 9px;
+  line-height: 1;
+}
+.approval-dir-toggle-placeholder {
+  width: 16px;
+  flex: 0 0 16px;
+}
+.approval-dir-label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #33435b;
+  font-size: 9px;
+  text-align: left;
+}
+.approval-dir-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.approval-dir-label > small {
+  flex: 0 0 auto;
+  color: #98a3b3;
+  font-size: 7px;
+}
+.approval-dir-node-row.selected .approval-dir-label {
+  color: #176ef3;
+  font-weight: 700;
+}
+.approval-dir-label.is-locked {
+  color: #a6b0bd;
+  cursor: not-allowed;
+}
+.approval-dir-label.is-locked > small {
+  color: #c04a4a;
+}
+.approval-dir-new {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid #d5e2f5;
+  border-radius: 5px;
+  background: #fff;
+  color: #176ef3;
+  font-size: 7px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.approval-dir-node-row:hover .approval-dir-new,
+.approval-dir-node-row.selected .approval-dir-new {
+  opacity: 1;
+}
+.approval-dir-limit {
+  flex: 0 0 auto;
+  color: #b0b9c5;
+  font-size: 7px;
+  font-style: normal;
+}
+.approval-dir-children {
+  margin-left: 8px;
+  border-left: 1px dashed #e4e9f0;
+}
+.approval-dir-new-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px 22px;
+  padding: 7px 8px;
+  border: 1px solid #bcd7fb;
+  border-radius: 6px;
+  background: #f7fbff;
+}
+.approval-dir-new-form input {
+  height: 26px;
+  flex: 1;
+  min-width: 110px;
+  padding: 0 8px;
+  border: 1px solid #dce2ea;
+  border-radius: 5px;
+  font-size: 8px;
+}
+.approval-dir-new-form button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #d9e0ea;
+  border-radius: 5px;
+  background: #fff;
+  color: #56657b;
+  font-size: 7px;
+}
+.approval-dir-new-form button[data-dir-new-create] {
+  border-color: #176ef3;
+  background: #176ef3;
+  color: #fff;
+}
+.approval-dir-new-form em {
+  flex-basis: 100%;
+  color: #cf4242;
+  font-size: 7px;
+  font-style: normal;
+}
+.approval-dir-empty {
+  margin: 20px 0;
+  color: #98a3b3;
+  font-size: 8px;
+  text-align: center;
+}
+.approval-dir-drawer > footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #e5eaf0;
+  background: #fbfcfe;
+}
+.approval-dir-drawer > footer > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #8290a3;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.approval-dir-drawer > footer > span b {
+  color: #176ef3;
+}
+.approval-dir-drawer > footer > div {
+  display: flex;
+  gap: 7px;
+}
+.approval-dir-drawer > footer button {
+  height: 28px;
+  padding: 0 13px;
+  border: 1px solid #d8dfe8;
+  border-radius: 5px;
+  background: #fff;
+  color: #536177;
+  font-size: 8px;
+}
+.approval-dir-drawer > footer button.primary {
+  border-color: #176ef3;
+  background: #176ef3;
+  color: #fff;
+}
+
+/* ---------- 通过前二次确认 ---------- */
+.approval-dir-confirm-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1700;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 30, 45, 0.42);
+}
+.approval-dir-confirm {
+  width: min(380px, 92vw);
+  overflow: hidden;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(11, 27, 49, 0.24);
+}
+.approval-dir-confirm > header {
+  padding: 15px 18px 0;
+}
+.approval-dir-confirm h2 {
+  margin: 0;
+  color: #1f3352;
+  font-size: 12px;
+}
+.approval-dir-confirm > main {
+  padding: 11px 18px 16px;
+  color: #56657b;
+  font-size: 8px;
+  line-height: 1.7;
+}
+.approval-dir-confirm > main b {
+  display: block;
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #f1f7ff;
+  color: #176ef3;
+  font-size: 9px;
+}
+.approval-dir-confirm > main p {
+  margin: 7px 0 0;
+  color: #98a3b3;
+  font-size: 7px;
+}
+.approval-dir-confirm > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 11px 18px;
+  border-top: 1px solid #e5eaf0;
+  background: #fbfcfe;
+}
+.approval-dir-confirm > footer button {
+  height: 28px;
+  padding: 0 13px;
+  border: 1px solid #d8dfe8;
+  border-radius: 5px;
+  background: #fff;
+  color: #536177;
+  font-size: 8px;
+}
+.approval-dir-confirm > footer button.primary {
+  border-color: #176ef3;
+  background: #176ef3;
+  color: #fff;
+}
