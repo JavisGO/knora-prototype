@@ -420,3 +420,73 @@
     grid-template-columns: 24px minmax(150px, 1.2fr) minmax(165px, 1.35fr) 105px 185px;
   }
 }
+
+/* Object-wide visibility applies only to entity / relation / event authorization. */
+.ontology-auth-dialog .ontology-visibility { grid-column: 1 / -1; }
+.ontology-auth-dialog .ontology-visibility h3 { margin: 0 0 14px; font-size: 15px; }
+.ontology-auth-dialog .ontology-visibility-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ontology-auth-dialog .ontology-visibility-options label { display: flex; align-items: center; gap: 18px; padding: 20px; border: 1px solid #dfe6f0; border-radius: 14px; background: #fff; cursor: pointer; }
+.ontology-auth-dialog .ontology-visibility-options label:has(input:checked) { background: #e7f2ff; border-color: #176eff; }
+.ontology-auth-dialog .ontology-visibility-options input { accent-color: #176eff; width: 18px; height: 18px; flex-shrink: 0; }
+.ontology-auth-dialog .ontology-visibility-options b { display: block; font-size: 16px; color: #132747; }
+.ontology-auth-dialog .ontology-visibility-options small { display: block; margin-top: 6px; color: #7d899c; font-size: 12px; }
+.ontology-auth-dialog .ontology-all-settings { display: none; grid-column: 1 / -1; padding: 24px; border: 1px solid #e1e7f0; border-radius: 14px; background: #fff; min-height: 260px; }
+.ontology-auth-dialog[data-visibility="all"] .ontology-all-settings { display: block; }
+.ontology-auth-dialog[data-visibility="all"] [data-ontology-auth-pane="grant"]>.data-auth-selector,
+.ontology-auth-dialog[data-visibility="all"] [data-ontology-auth-pane="grant"]>.data-auth-settings { display: none; }
+.ontology-auth-dialog .ontology-all-settings h3 { margin: 0 0 24px; font-size: 16px; }
+.ontology-auth-dialog .ontology-all-settings em { display: inline-block; padding: 5px 10px; border-radius: 20px; background: #eafaf3; color: #0aa573; font-style: normal; }
+.ontology-auth-dialog .ontology-all-dates { display: flex; align-items: center; gap: 18px; margin-top: 12px; }
+.ontology-auth-dialog .ontology-all-dates input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid #dce4ef; border-radius: 20px; color: #263b5b; font: inherit; }
+.ontology-auth-dialog .ontology-all-help { color: #8290a5; font-size: 12px; line-height: 1.7; }
+/* Expanded grant list and per-recipient editor, scoped to ontology objects. */
+.ontology-auth-dialog[data-ontology-resource-id]:has(>.auth-unified-pane.active) { width: min(1320px,95vw) !important; }
+.ontology-auth-dialog[data-ontology-resource-id] .auth-unified-output { font-size: 14px; }
+.ontology-auth-dialog .oa-resource { display: flex; align-items: center; gap: 16px; background: #f5f6fa; padding: 18px; border-radius: 12px; color: #8a95a8; margin-bottom: 22px; }
+.ontology-auth-dialog .oa-resource b { color: #1c2c49; }
+.ontology-auth-dialog .oa-resource>span { color: #526681; background: #fff; border: 1px solid #e5eaf2; border-radius: 20px; padding: 6px 16px; }
+.ontology-auth-dialog .oa-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.ontology-auth-dialog .oa-tools>span { margin-left: auto; color: #8b96a8; }
+.ontology-auth-dialog .oa-tools input,.ontology-auth-dialog .oa-tools select,.ontology-auth-dialog .oa-period input { border: 1px solid #dce4ee; border-radius: 20px; padding: 9px 14px; font: inherit; color: #243958; background: #fff; }
+.ontology-auth-dialog .oa-tools select { width: 170px; }
+.ontology-auth-dialog .oa-tools input { width: 260px; }
+.ontology-auth-dialog .oa-table-scroll { overflow: auto; }
+.ontology-auth-dialog .oa-table { width: 100%; min-width: 1080px; border-collapse: collapse; text-align: left; }
+.ontology-auth-dialog .oa-table th { background: #f7f9fc; font-weight: 600; padding: 13px 10px; white-space: nowrap; }
+.ontology-auth-dialog .oa-table td { padding: 14px 10px; border-bottom: 1px solid #edf0f5; }
+.ontology-auth-dialog .oa-table button,.ontology-auth-dialog .oa-edit-heading button { background: none; border: 0; color: #176eff; font: inherit; cursor: pointer; padding: 4px; white-space: nowrap; }
+.ontology-auth-dialog .oa-table button small { color: #9ba5b7; font-size: 11px; }
+.ontology-auth-dialog .oa-table .danger { color: #f04452; }
+.ontology-auth-dialog .oa-actions { white-space: nowrap; }
+.ontology-auth-dialog .oa-actions button+button { margin-left: 12px; }
+.ontology-auth-dialog .oa-badge { font-style: normal; color: #10ac80; background: #eafbf4; border-radius: 16px; padding: 4px 9px; white-space: nowrap; }
+.ontology-auth-dialog .oa-badge.muted { background: #f2f4f8; color: #8a96aa; }
+.ontology-auth-dialog .oa-chip { display: inline-block; padding: 5px 10px; margin: 3px 8px 3px 0; background: #e9f2ff; border-radius: 16px; color: #176eff; font-size: 12px; }
+.ontology-auth-dialog .oa-chip.primary-key { color: #d98b12; background: #fff7e5; }
+.ontology-auth-dialog .oa-empty { text-align: center; color: #8b96aa; padding: 35px; }
+.ontology-auth-dialog .oa-edit-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.ontology-auth-dialog .oa-edit-heading h3 { margin: 0; font-size: 18px; }
+.ontology-auth-dialog .oa-edit-grid { display: grid; grid-template-columns: 0.75fr 1.25fr; gap: 22px; }
+.ontology-auth-dialog .oa-card { border: 1px solid #e5eaf2; border-radius: 14px; overflow: hidden; }
+.ontology-auth-dialog .oa-card>h3 { padding: 18px 22px; margin: 0; font-size: 15px; border-bottom: 1px solid #edf0f5; }
+.ontology-auth-dialog .oa-target,.ontology-auth-dialog .oa-edit-body { padding: 20px; }
+.ontology-auth-dialog .oa-target>b { font-size: 18px; }
+.ontology-auth-dialog .oa-target p,.ontology-auth-dialog .oa-target small { color: #8a96aa; }
+.ontology-auth-dialog .oa-range { display: flex; gap: 14px; margin-bottom: 18px; }
+.ontology-auth-dialog .oa-range label { flex: 1; border: 1px solid #dce4ef; border-radius: 12px; padding: 16px; cursor: pointer; }
+.ontology-auth-dialog .oa-range label:has(:checked) { border-color: #176eff; background: #eff6ff; }
+.ontology-auth-dialog .oa-edit-grid input[type=checkbox],.ontology-auth-dialog .oa-edit-grid input[type=radio] { accent-color: #176eff; }
+.ontology-auth-dialog .oa-fields { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ontology-auth-dialog .oa-fields th,.ontology-auth-dialog .oa-fields td { padding: 10px 6px; text-align: left; border-bottom: 1px solid #edf0f5; }
+.ontology-auth-dialog .oa-fields th { background: #f7f9fc; }
+.ontology-auth-dialog .oa-fields tr:has(:checked) { background: #e9f3ff; }
+.ontology-auth-dialog .oa-period { margin-top: 22px; }
+.ontology-auth-dialog .oa-period>div { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.ontology-auth-dialog .oa-period input { min-width: 0; width: 45%; }
+.ontology-auth-dialog .oa-period small { color: #8b96a8; }
+.ontology-auth-dialog .oa-edit-footer { display: flex; align-items: center; gap: 12px; padding: 20px 0 0; margin-top: 20px; border-top: 1px solid #edf0f5; }
+.ontology-auth-dialog .oa-edit-footer>span { margin-right: auto; color: #8b96a8; }
+.ontology-auth-dialog .oa-edit-footer button { padding: 10px 24px; background: #fff; color: #61718a; border: 1px solid #dce4ef; border-radius: 24px; font: inherit; cursor: pointer; }
+.ontology-auth-dialog .oa-edit-footer .primary { color: #fff; background: #0655ff; border-color: #0655ff; }
+.ontology-auth-dialog .oa-error { color: #d33; }
+.ontology-auth-dialog[data-ontology-resource-id]:has(.oa-edit-grid) { height: min(1000px,94vh); max-height: 94vh; }

@@ -9,7 +9,7 @@
     }
     if (!document.querySelector('script[data-role-perspective-script]')) {
       var script = document.createElement('script');
-      script.src = 'assets/role-perspectives.js?v=20261016c';
+      script.src = 'assets/role-perspectives.js?v=20261202dsa';
       script.defer = true;
       script.dataset.rolePerspectiveScript = '1';
       document.head.appendChild(script);
