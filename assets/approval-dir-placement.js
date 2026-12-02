@@ -196,6 +196,7 @@
       query: '',
       expanded: {},
       newFor: null,
+      newForPath: [],
       formValue: '',
       formError: ''
     };
@@ -259,6 +260,7 @@
     if (label) {
       ui.draft.path = JSON.parse(label.getAttribute('data-dir-select'));
       ui.newFor = null;
+      ui.newForPath = [];
       ui.formError = '';
       ui.formValue = '';
       renderTree(ui);
@@ -267,6 +269,7 @@
     var newButton = target.closest('[data-dir-new]');
     if (newButton) {
       ui.newFor = newButton.getAttribute('data-dir-new');
+      ui.newForPath = ui.newFor ? ui.newFor.split('/') : [];
       ui.formValue = '';
       ui.formError = '';
       renderTree(ui);
@@ -276,6 +279,7 @@
     }
     if (target.closest('[data-dir-new-cancel]')) {
       ui.newFor = null;
+      ui.newForPath = [];
       ui.formValue = '';
       ui.formError = '';
       renderTree(ui);
@@ -295,7 +299,12 @@
       renderTree(ui);
       return;
     }
-    var parentPath = JSON.parse(ui.newFor || '[]');
+    if (name.indexOf('/') >= 0) {
+      ui.formError = '目录名称不能包含 /';
+      renderTree(ui);
+      return;
+    }
+    var parentPath = (ui.newForPath || []).slice();
     var parent = resolve(ui.state, parentPath);
     if (!parent) return;
     parent.children = parent.children || [];
@@ -311,6 +320,7 @@
     ui.expanded[parentPath.join('/')] = true;
     ui.draft.path = childPath;
     ui.newFor = null;
+    ui.newForPath = [];
     ui.formValue = '';
     ui.formError = '';
     renderTree(ui);
