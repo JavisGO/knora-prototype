@@ -81,17 +81,19 @@
     if (count && count.textContent !== label) count.textContent = label;
   }
 
-  function open(card) {
+  function open(card,options={}) {
+    const readOnly=!!options.readOnly,model=options.model;
     const originalApi = card?.querySelector('.om-api')?.textContent.trim();
-    const records = read();
-    const [subject, object] = endpoints[originalApi] || ['service_ticket', 'customer_profile'];
+    const records = model ? {} : read();
+    const [subject, object] = (model?.sourceApi?[model.sourceApi,model.targetApi]:endpoints[originalApi]) || ['service_ticket', 'customer_profile'];
+    if(model)window.KnoraOntologyPublication.catalog().filter(m=>[subject,object].includes(m.api)).forEach(m=>entities[m.api]=m.name);
     const draft = {name: card?.querySelector('h3')?.textContent || '', api: originalApi || '',
       desc: card?.querySelector('.om-linkline span')?.textContent || '', subject, object,
       mode: 'junction', junction: originalApi ? originalApi + '_map' : '',
       subjectColumn: 'subject_id', objectColumn: 'object_id', foreignSide: 'subject',
       subjectTable: '', objectTable: '', foreignKey: '', targetKey: '', subjectNote: '', objectNote: '',
       status: card?.querySelector('.om-status')?.textContent || '草稿', created: !card,
-      ...records[originalApi]};
+      ...(model?.draft||model?.definition||{}),...records[originalApi]};
     draft.selectedTables ??= draft.junction ? [draft.junction] : [];
     const sides = [['subject', '主体'], ['object', '客体']];
     // Carry forward the entity IDs and source tables implied by earlier direct mappings.
@@ -258,6 +260,8 @@
       <button type="button" class="btn" data-relation-action="return">保存并返回</button>
       <button type="button" class="btn" data-relation-action="cancel">取消</button>
       <button type="button" class="btn primary" data-relation-action="${step < 3 ? 'next">保存并下一步' : 'publish">保存并发布'}</button></footer>`;
+      form.classList.toggle('osp-readonly',readOnly);
+      if(readOnly){form.querySelectorAll('input,select,textarea,button:not([data-relation-step]):not([data-relation-action=cancel]):not([data-relation-action=prev])').forEach(el=>el.disabled=true);form.querySelector('.entity-designer-crumb b').textContent='查看关系【'+draft.name+'】';}
       updateCondition();
       const search = form.querySelector('[data-relation-search]');
       if (search) { search.value = tableQuery; filterTables(); }
@@ -293,6 +297,7 @@
     }
 
     function save(action) {
+      if(readOnly)return;
       const all = read();
       const api = draft.api.trim();
       const status = form.querySelector('[data-relation-status]');
@@ -309,9 +314,11 @@
       try {
         if (draft.saved && draft.saved !== api) delete all[draft.saved];
         const {saved: previous, ...record} = saved;
-        localStorage.setItem(storageKey(), JSON.stringify({...all, [api]: record}));
+        if(model)window.KnoraOntologyPublication.saveModelConfiguration(model,record);
+        else localStorage.setItem(storageKey(), JSON.stringify({...all, [api]: record}));
       } catch { status.textContent = '浏览器无法保存配置'; return; }
       Object.assign(draft, saved, {saved: api});
+      if(model&&action==='publish'){leave();window.KnoraOntologyPublication.publish([{...model,draft:{...draft}}]);return;}
       if (action === 'next') { step++; render(); }
       else if (action !== 'save') leave();
       else status.textContent = '已保存';
@@ -327,6 +334,7 @@
     }
 
     form.addEventListener('input', event => {
+      if(readOnly)return;
       const control = event.target;
       if (control.matches('[data-relation-search]')) {
         tableQuery = control.value;
@@ -341,6 +349,7 @@
       if (control.name === 'foreignKey') updateCondition();
     });
     form.addEventListener('change', event => {
+      if(readOnly)return;
       if (event.target.hasAttribute('data-pick')) { toggleTable(event.target.dataset.pick); return; }
       const name = event.target.name;
       if (name === 'subject' || name === 'object') {
@@ -359,7 +368,8 @@
     });
     form.addEventListener('click', event => {
       const button = event.target.closest('button');
-      if (!button) return;
+      if (!button||button.disabled) return;
+      if(readOnly&&button.hasAttribute('data-relation-step')){step=Number(button.dataset.relationStep);render();return;}
       if (button.hasAttribute('data-add-attr')) { draft.attributes.push({name:'',api:''}); render(); return; }
       if (button.hasAttribute('data-drop')) { draft.attributes.splice(Number(button.dataset.drop),1); render(); return; }
       if (button.hasAttribute('data-remove-table')) { toggleTable(button.dataset.removeTable); return; }
@@ -382,6 +392,8 @@
     render();
     page.scrollIntoView({block:'start'});
   }
+
+  window.KnoraRelationConfig={openModel(model,options={}){const card=document.createElement('article');card.innerHTML='<h3>'+escape(model.name)+'</h3><div class="om-api">'+escape(model.api)+'</div><div class="om-linkline"><span>'+escape(model.desc||'')+'</span></div><span class="om-status">'+escape(model.status)+'</span>';open(card,{...options,model})}};
 
   page.addEventListener('click', event => {
     if (!relationList()) return;
