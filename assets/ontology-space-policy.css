@@ -1,0 +1,24 @@
+/* Space publication, project permission requests and object defaults. */
+.osp-summary { padding: 14px 18px; margin: 14px 0; background: #f3f7fd; border: 1px solid #dce6f5; border-radius: 10px; color: #42536c; }
+.osp-summary p { margin: 8px 0; line-height: 1.6; }
+.osp-summary small { color: #76859a; }
+.osp-permission { display: inline-flex; align-items: center; gap: 8px; }
+.osp-permission select, .op-field select { min-width: 140px; padding: 8px 12px; border: 1px solid #d9e2f0; border-radius: 6px; background: white; color: #24405e; }
+.osp-help { position: relative; display: inline-flex; justify-content: center; align-items: center; border: 1px solid #91acd2; color: #4773b3; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; cursor: help; }
+.osp-help > span { display: none; position: absolute; right: 0; bottom: 25px; width: 300px; padding: 12px; border-radius: 8px; background: #26364e; color: white; font-size: 12px; line-height: 1.7; z-index: 50; font-weight: normal; pointer-events: none; }
+.osp-help:hover > span, .osp-help:focus > span { display: block; }
+.osp-application-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; border-bottom: 1px solid #e7edf5; }
+.osp-request-panel { padding: 14px 20px; background: #f8faff; margin: 12px 0; border-radius: 8px; }
+.osp-request-panel:empty { display: none; }
+.op-card-meta[data-level=department], .semantic-node[data-op-ontology-level=department] { color: #16877b; border-color: #61afa7; }
+.osp-auth-note { margin: 8px 0; padding: 12px 18px; background: #f2f7fe; color: #4c6585; font-size: 12px; line-height: 1.8; }
+
+.osp-application-row > span > small { display: block; color: #7c8da4; margin-top: 6px; }
+
+.osp-readonly :is(input,select,textarea,button):disabled { background: #f1f3f6 !important; color: #97a1af !important; border-color: #e0e5ec !important; cursor: not-allowed !important; box-shadow: none !important; opacity: .8; }
+#ontologyModulePage :is([data-op-mapping],[data-eb-rerun]):disabled { opacity: .45; cursor: not-allowed; }
+.osp-batch-permissions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.osp-batch-permissions h4 { margin-right: auto; }
+.osp-batch-permissions span { color: #7c8da4; font-size: 12px; }
+.osp-batch-permissions button { padding: 7px 12px; color: #245bb4; background: white; border: 1px solid #cbdaf0; border-radius: 6px; cursor: pointer; }
+.osp-batch-permissions button:disabled { color: #a0a9b7; background: #f3f5f8; cursor: not-allowed; }

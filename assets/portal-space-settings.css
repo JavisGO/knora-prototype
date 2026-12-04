@@ -632,3 +632,19 @@
 .spm-snav {
   display: none;
 }
+
+/* 12.4 Space permission mechanism groups. */
+.spm-mechanism-group { padding: 0 22px 12px; }
+.spm-mechanism-group + .spm-mechanism-group { border-top: 1px solid #e3e8f0; }
+.spm-mechanism-group h4 { margin: 20px 0 4px; font-size: 14px; color: #1d2a45; }
+.spm-mechanism-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 17px 0; border-bottom: 1px solid #edf0f5; }
+.spm-mechanism-row:last-child { border-bottom: 0; }
+.spm-mechanism-label { display: flex; align-items: center; gap: 8px; }
+.spm-mechanism-label b { font-size: 14px; }
+.spm-mechanism-row small { display: block; margin-top: 7px; color: #7f8ca0; font-size: 12px; line-height: 1.6; }
+.spm-mechanism-control { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.spm-mechanism-control .spm-switch { border: 0; padding: 0; cursor: pointer; }
+.spm-mechanism-row select { width: 210px; flex-shrink: 0; height: 36px; padding: 0 10px; border: 1px solid #dce3ee; border-radius: 7px; background: #fff; color: #33445f; font-size: 13px; }
+.spm-mechanism-help { position: relative; display: inline-flex; }
+.spm-mechanism-tooltip { display: none; position: absolute; left: -18px; bottom: calc(100% + 8px); z-index: 20; width: 330px; max-width: 65vw; padding: 12px 14px; background: #26364e; border-radius: 8px; color: #fff; font-size: 12px; line-height: 1.7; font-weight: 400; box-shadow: 0 5px 18px #14243c26; pointer-events: none; }
+.spm-mechanism-help:hover .spm-mechanism-tooltip, .spm-mechanism-help:focus-within .spm-mechanism-tooltip { display: block; }
