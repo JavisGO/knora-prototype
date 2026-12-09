@@ -1,0 +1,429 @@
+/* 文档权限前置（密级）原型样式 - 一期 3 级：公开 / 普通 / 秘密 */
+
+.dsl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: middle;
+  white-space: nowrap;
+  margin-left: 6px;
+  letter-spacing: 0.01em;
+}
+
+.dsl-col-cell {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.dsl-col-cell .dsl-badge {
+  margin-left: 0;
+}
+
+.dsl-col-empty {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+/* 空间资源列表：新增独立「密级」列（紧跟文档名称列） */
+.personal-table.dsl-has-level-col .pr2-th,
+.personal-table.dsl-has-level-col .pr2-tr {
+  grid-template-columns: 42px minmax(280px, 1.5fr) 84px 72px 102px 145px 105px 90px minmax(260px, auto);
+}
+
+.enterprise-table.dsl-has-level-col .pr2-th,
+.enterprise-table.dsl-has-level-col .pr2-tr {
+  grid-template-columns: 42px minmax(230px, 1.3fr) 84px 68px 102px 92px 145px 105px 82px minmax(260px, auto);
+}
+
+.enterprise-table.pr2-archive-table.dsl-has-level-col .pr2-th,
+.enterprise-table.pr2-archive-table.dsl-has-level-col .pr2-tr {
+  grid-template-columns: 36px minmax(180px, 1.25fr) 84px 58px 78px 70px 118px 100px 78px 66px 70px 76px minmax(120px, auto);
+}
+
+/* 项目资源列表：新增独立「密级」列（名称 | 密级 | 来源空间 | 状态 | 类型 | 操作） */
+.pv2-resource-flat .pv2-resource-list.dsl-has-level-col .pv2-document-head.owned,
+.pv2-resource-flat .pv2-resource-list.dsl-has-level-col .pv2-document-row.owned {
+  grid-template-columns: minmax(200px, 1fr) 86px 260px 100px 85px 100px;
+}
+
+@media (max-width: 900px) {
+  .pv2-resource-flat .pv2-resource-list.dsl-has-level-col .pv2-document-head.owned,
+  .pv2-resource-flat .pv2-resource-list.dsl-has-level-col .pv2-document-row.owned {
+    grid-template-columns: minmax(150px, 1fr) 76px 140px 76px 68px 86px;
+  }
+}
+
+.dsl-badge-public {
+  background: #ecfdf3;
+  color: #027a48;
+  border: 1px solid #abefc6;
+}
+
+.dsl-badge-normal {
+  background: #f2f4f7;
+  color: #475467;
+  border: 1px solid #d0d5dd;
+}
+
+.dsl-badge-secret {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+/* 列表顶部密级筛选 */
+.dsl-filter-select {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d7deeb;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dsl-filter-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+/* 禁用态下载按钮 */
+.dsl-download-blocked,
+button[disabled].dsl-download-blocked {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  color: #98a2b3 !important;
+}
+
+/* 上传弹窗内密级选择器 */
+.dsl-upload-block {
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.dsl-upload-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dsl-upload-head b {
+  font-size: 14px;
+  color: #101936;
+}
+
+.dsl-upload-head span {
+  font-size: 12px;
+  color: #667085;
+}
+
+.dsl-level-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dsl-level-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1.5px solid #d9e1ee;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.dsl-level-card:hover {
+  border-color: #94a3b8;
+}
+
+.dsl-level-card input[type="radio"] {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  accent-color: #2563eb;
+}
+
+.dsl-level-card.active-public {
+  border-color: #12b76a;
+  background: #f6fef9;
+  box-shadow: 0 0 0 2px rgba(18, 183, 106, 0.12);
+}
+
+.dsl-level-card.active-normal {
+  border-color: #2563eb;
+  background: #f5f9ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.dsl-level-card.active-secret {
+  border-color: #d92d20;
+  background: #fffbfa;
+  box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.12);
+}
+
+.dsl-level-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #101936;
+  padding-right: 18px;
+}
+
+.dsl-level-card-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #667085;
+}
+
+.dsl-level-tip {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dsl-level-tip.tip-public {
+  background: #ecfdf3;
+  color: #027a48;
+  border: 1px solid #abefc6;
+}
+
+.dsl-level-tip.tip-normal {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.dsl-level-tip.tip-secret {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+/* 独立「调整密级」弹窗 */
+.dsl-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.dsl-modal {
+  width: min(560px, 94vw);
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  color: #101936;
+}
+
+.dsl-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.dsl-modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dsl-modal-close {
+  border: 0;
+  background: transparent;
+  color: #667085;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.dsl-modal-body {
+  padding: 16px 20px;
+}
+
+.dsl-modal-doc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.dsl-modal-doc-name {
+  font-weight: 600;
+  color: #101936;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsl-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid #eaecf0;
+  background: #fafbfc;
+}
+
+.dsl-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dsl-btn:hover {
+  background: #f9fafb;
+}
+
+.dsl-btn-primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.dsl-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* 授权弹窗密级提示横幅 */
+.dsl-auth-banner {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dsl-auth-banner.secret {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+.dsl-auth-banner.public {
+  background: #ecfdf3;
+  color: #027a48;
+  border: 1px solid #abefc6;
+}
+
+/* 审批中心文档密级调整控件 */
+.dsl-approval-banner {
+  margin: 8px 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dsl-approval-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.dsl-approval-control label {
+  font-size: 12px;
+  color: #475467;
+  margin: 0;
+}
+
+.dsl-approval-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #101936;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dsl-approval-select.level-secret {
+  border-color: #f97066;
+  color: #b42318;
+  background: #fffbfa;
+}
+
+.dsl-approval-select.level-public {
+  border-color: #32d583;
+  color: #027a48;
+  background: #f6fef9;
+}
+
+/* 文档详情页独立调密按钮 */
+.dsl-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 轻量 Toast */
+.dsl-toast {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10050;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #101936;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 12px 32px rgba(16, 25, 54, 0.25);
+  pointer-events: none;
+}
+
+.dsl-toast.warn {
+  background: #b42318;
+}
