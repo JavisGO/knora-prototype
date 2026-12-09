@@ -1,0 +1,15 @@
+#documentExtractionEntry{text-decoration:none}
+#projectSemanticGraph [hidden]{display:none!important}
+#projectSemanticGraph .semantic-view-switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border-bottom:1px solid #e1e5ee}
+.bg-overview,.bg-structure{box-sizing:border-box;min-height:520px;height:calc(100vh - 210px);background:#fff;color:#142846}
+.bg-overview{display:grid;grid-template-columns:minmax(110px,22%) 1fr;align-items:center;padding:30px 5%}
+.bg-legend,.bg-planes{height:88%;display:grid;grid-template-rows:repeat(4,1fr);align-items:center}
+.bg-legend section{border-left:1px dashed #6596fe;padding-left:17px;position:relative}
+.bg-legend section:before{content:'';width:9px;height:9px;border-radius:50%;background:#1265ff;position:absolute;left:-5px;top:3px}
+.bg-legend strong,.bg-legend small{display:block}.bg-legend small{margin-top:5px;color:#62728c}
+.bg-planes{justify-items:center;perspective:850px}
+.bg-plane{position:relative;width:clamp(130px,38vw,570px);height:115%;max-height:165px;border:1px solid #5185ff;background:repeating-linear-gradient(0deg,transparent 0 10px,#bed2fc 11px),repeating-linear-gradient(90deg,#fafdff 0 10px,#c0d6ff 11px);transform:rotateX(57deg) rotateZ(-18deg);box-shadow:0 1px 3px #608ace33}
+.bg-plane i{position:absolute;width:7px;height:7px;border-radius:50%;border:2px solid var(--dot-color);background:white}
+.bg-structure{display:flex;flex-direction:column;gap:18px;padding:20px;overflow:auto;background:radial-gradient(#ced6e1 .8px,transparent .8px) 0 0/14px 14px,#f7f9fc}
+.bg-structure h3{margin:0}.bg-structure header small{color:#687c91}.bg-structure section{background:white;border:1px dashed #aa91d9;border-radius:6px;padding:14px}.bg-structure section:first-of-type{flex:2}.bg-structure section div{display:flex;flex-wrap:wrap;gap:13px;justify-content:center;padding:16px}
+.bg-structure section span{border:1px solid #ac92df;background:#f4effd;padding:10px 18px;border-radius:4px}.bg-structure section:nth-of-type(2) span{background:#e4f7fc;border-color:#89cadd}.bg-structure section:nth-of-type(3) span{background:#fff4db;border-color:#ebbf66}
