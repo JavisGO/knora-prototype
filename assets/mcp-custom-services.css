@@ -1,0 +1,10 @@
+.ct-source{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}
+.ct-source.platform{background:#e8efff;color:#264ba2}
+.ct-source.external{background:#e3f4ee;color:#176348}
+.ct-service-dialog{border:0;border-radius:10px;padding:24px;width:min(380px,90vw)}
+.ct-service-dialog::backdrop{background:#17274755}
+.ct-service-dialog label{display:grid;gap:6px;margin:16px 0}
+.ct-service-dialog input{padding:8px;border:1px solid #c9d1df;border-radius:5px}
+.ct-service-dialog footer{display:flex;gap:8px;justify-content:flex-end}
+
+.ct-service-info dt{font-weight:600;margin-top:14px}.ct-service-info dd{margin:4px 0;color:#475569;overflow-wrap:anywhere}
