@@ -1,8 +1,8 @@
 /* ==================== 文档目录下载（PRD-文档目录下载 v1.0 · 原型核心模块） ====================
  * 架构：独立模块叠加（与 doc-security-level.js 一致），通过 window.KnoraResourceDownloadContext
  * 与 window.KnoraSpaceRolePerm 只读桥接 portal-resources-v2 / portal-space-management，不改动既有交互。
- * 覆盖：四类预检场景（直接打包 / 确认弹窗 / 全部不可下载拦截 / 超限拦截）、角色三档联动、
- * 未发布与已归档按需勾选、纯前端 store-mode ZIP（UTF-8 文件名 EFS）。
+ * 覆盖：唯一「目录下载确认」弹窗承接全状态（全部可下 / 含可选与受限排除 / 全部不可下载 / 超限）、
+ * 角色三档联动、未发布与已归档按需勾选、纯前端 store-mode ZIP（UTF-8 文件名 EFS）。
  * 仅作用于 portal-resources.html（body[data-page="resources"]），不改动 portal-projects.html。
  */
 (function () {
@@ -88,6 +88,7 @@
   }
 
   function fmtSize(mb) {
+    if (!mb || mb <= 0) return '0 MB';
     if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
     if (mb >= 1) return mb.toFixed(2) + ' MB';
     return Math.max(1, Math.round(mb * 1024)) + ' KB';
@@ -215,37 +216,27 @@
     return spaceLabel + ' / ' + parts.join('、');
   }
 
+  /* ---------- 唯一「目录下载确认」弹窗（统一承接全部场景） ---------- */
   function decide(result) {
-    var avail = totalAvail(result);
-    /* 场景 3：全部不可下载 */
-    if (avail === 0) {
-      var excluded = result.excludedSecret.length + result.excludedNoPerm.length;
-      if (excluded === 0 && result.visibleCount === 0) {
-        toast('当前目录为空，暂无可下载文件', true);
-      } else if (result.excludedSecret.length === 0) {
-        openBlockModal('无法下载此目录', '当前所在角色未开启文档下载权限，且目录下无单独授权可下载或<b>公开</b>文档，无法下载。<br><span style="color:#8590a9">可联系空间管理员调整角色「文档资源权限」，或对具体文档单独授权「查看+下载」。</span>');
-      } else {
-        openBlockModal('无法下载此目录', '当前目录下所有文件均无下载权限或为<b>「秘密」</b>密级，无法下载。<br><span style="color:#8590a9">「秘密」密级文档一律禁止下载；如需内容请单独联系管理员。</span>');
-      }
-      return;
-    }
-    var needModal = (result.excludedSecret.length + result.excludedNoPerm.length) > 0 ||
-      (result.scope === 'enterprise' && (result.unpublished.length > 0 || result.archived.length > 0));
-    if (needModal) { openConfirmModal(result); return; }
-    /* 场景 1 → 场景 4：直接打包前校验上限 */
-    var mb = sumMB(result.default);
-    if (result.default.length > LIMIT_FILES || mb > LIMIT_MB) {
-      openOverLimitModal(result.default.length, mb);
-      return;
-    }
-    packSelected(result, result.default.slice());
+    openConfirmModal(result);
   }
 
-  /* ---------- 场景 2：目录下载确认弹窗 ---------- */
+  function unavailableReasonHtml(result) {
+    var excluded = result.excludedSecret.length + result.excludedNoPerm.length;
+    if (excluded === 0 && result.visibleCount === 0) {
+      return '当前目录为空，暂无可下载文件。';
+    }
+    if (result.excludedSecret.length === 0) {
+      return '当前所在角色未开启文档下载权限，且目录下无单独授权可下载或公开文档，无法下载。';
+    }
+    return '当前目录下所有文件均无下载权限或为「秘密」密级，无法下载。';
+  }
+
   function openConfirmModal(result) {
     var existing = document.querySelector('.fddl-modal-mask');
     if (existing) existing.remove();
     var includeUnpub = false, includeArch = false;
+    var avail = totalAvail(result);
 
     var mask = document.createElement('div');
     mask.className = 'fddl-modal-mask';
@@ -265,19 +256,21 @@
       return '<details class="fddl-exclude-group"><summary>' + esc(title) + '：<b style="color:' + tone + '">' + items.length + ' 个</b></summary><div class="fddl-exclude-list">' + names + '</div></details>';
     }
 
+    var extraHtml = result.scope === 'enterprise'
+      ? extraCheckbox('unpublished', result.unpublished.length, result.unpublished, '包含未发布（定时发布中）文档') +
+        extraCheckbox('archived', result.archived.length, result.archived, '包含已归档文档')
+      : '';
+    var excludedTotal = result.excludedSecret.length + result.excludedNoPerm.length;
+
     mask.innerHTML =
       '<section class="fddl-modal">' +
       '  <header><h3>目录下载确认</h3><button type="button" class="fddl-close" data-fdl-close aria-label="关闭">×</button></header>' +
       '  <div class="fddl-modal-path">下载目录：<b>' + esc(scopePathLabel(result)) + '</b></div>' +
       '  <span class="fddl-role-tag">当前下载视角（演示）：' + esc(result.id.label) + '</span>' +
       '  <div class="fddl-summary" data-fdl-summary></div>' +
-      '  <div class="fddl-extra-group">' +
-          extraCheckbox('unpublished', result.unpublished.length, result.unpublished, '包含未发布（定时发布中）文档') +
-          extraCheckbox('archived', result.archived.length, result.archived, '包含已归档文档') +
-      '  </div>' +
-      '  <div class="fddl-limit-warn" data-fdl-limit-warn></div>' +
-      ((result.excludedSecret.length + result.excludedNoPerm.length) ?
-      '  <div class="fddl-exclude"><div class="fddl-exclude-title">受限排除说明：共排除 <b>' + (result.excludedSecret.length + result.excludedNoPerm.length) + '</b> 个文件</div>' +
+      (extraHtml ? '  <div class="fddl-extra-group">' + extraHtml + '</div>' : '') +
+      (excludedTotal ?
+      '  <div class="fddl-exclude"><div class="fddl-exclude-title">受限排除说明：共排除 <b>' + excludedTotal + '</b> 个文件</div>' +
           excludeGroup('秘密密级禁止下载', result.excludedSecret, '#d93025') +
           excludeGroup('无下载权限（仅查看）', result.excludedNoPerm, '#ed8a12') +
       '  </div>' : '') +
@@ -289,7 +282,6 @@
 
     document.body.appendChild(mask);
     var summaryEl = mask.querySelector('[data-fdl-summary]');
-    var warnEl = mask.querySelector('[data-fdl-limit-warn]');
     var hintEl = mask.querySelector('[data-fdl-foot-hint]');
     var confirmBtn = mask.querySelector('[data-fdl-confirm]');
 
@@ -303,15 +295,39 @@
     function recalc() {
       var sel = currentSelection(), files = sel.length, mb = sumMB(sel);
       var over = files > LIMIT_FILES || mb > LIMIT_MB;
-      var zero = files === 0;
-      summaryEl.innerHTML = '本次预计打包 <b>' + files + '</b> 个文件（约 <b>' + fmtSize(mb) + '</b>）' +
-        '<br><span style="color:#8590a9">单次打包上限：' + LIMIT_FILES + ' 个文件 / ' + LIMIT_MB + ' MB；秘密密级文档始终排除。</span>' +
-        (over ? '<br><span class="fddl-summary-warn">已超出单次打包上限，请取消部分附加项或进入子目录分批下载。</span>' : '');
-      warnEl.className = 'fddl-limit-warn' + (over ? ' show' : '');
-      if (over) warnEl.innerHTML = '⚠ 当前勾选可下载文件共 <b>' + files + '</b> 个（约 ' + fmtSize(mb) + '），超出单次打包上限（最多 ' + LIMIT_FILES + ' 个文件 / ' + LIMIT_MB + ' MB），请取消部分附加项或进入子目录分批下载。';
-      hintEl.textContent = zero ? '请至少勾选一项包含范围' : '';
-      hintEl.className = 'fddl-foot-hint' + (zero ? ' show' : '');
-      confirmBtn.disabled = over || zero;
+      var noneAvail = avail === 0;
+      var needCheck = !noneAvail && files === 0;
+      var sizeText = files === 0 ? '0 MB' : '约 ' + fmtSize(mb);
+
+      summaryEl.className = 'fddl-summary' + (over ? ' is-over' : noneAvail ? ' is-blocked' : '');
+
+      if (noneAvail) {
+        summaryEl.innerHTML =
+          '本次预计打包 <b class="is-muted">0</b> 个文件（0 MB）' +
+          '<br><span class="fddl-summary-warn">' + unavailableReasonHtml(result) + '</span>';
+        hintEl.textContent = '';
+        hintEl.className = 'fddl-foot-hint';
+      } else if (over) {
+        summaryEl.innerHTML =
+          '本次预计打包 <b class="is-danger">' + files + '</b> 个文件（<b class="is-danger">' + sizeText + '</b>）' +
+          '<br><span class="fddl-summary-warn">已超出单次打包上限（最多 ' + LIMIT_FILES + ' 个文件 / ' + LIMIT_MB + ' MB），请取消部分附加项或进入子目录分批下载。</span>';
+        hintEl.textContent = '超出单次打包上限，暂不可下载';
+        hintEl.className = 'fddl-foot-hint show';
+      } else if (needCheck) {
+        summaryEl.innerHTML =
+          '本次预计打包 <b class="is-muted">0</b> 个文件（0 MB）' +
+          '<br><span class="fddl-summary-sub">当前已发布可下载文档为 0，请勾选下方包含范围后下载。</span>';
+        hintEl.textContent = '请至少勾选一项包含范围';
+        hintEl.className = 'fddl-foot-hint show';
+      } else {
+        summaryEl.innerHTML =
+          '本次预计打包 <b>' + files + '</b> 个文件（<b>' + sizeText + '</b>）' +
+          '<br><span class="fddl-summary-sub">单次打包上限：' + LIMIT_FILES + ' 个文件 / ' + LIMIT_MB + ' MB；秘密密级文档始终排除。</span>';
+        hintEl.textContent = '';
+        hintEl.className = 'fddl-foot-hint';
+      }
+
+      confirmBtn.disabled = noneAvail || over || needCheck;
     }
 
     mask.querySelectorAll('[data-fdl-extra]').forEach(function (box) {
@@ -340,23 +356,6 @@
     });
 
     recalc();
-  }
-
-  /* ---------- 场景 3 / 4：拦截弹窗 ---------- */
-  function openBlockModal(title, messageHtml) {
-    var old = document.querySelector('.fddl-modal-mask');
-    if (old) old.remove();
-    var mask = document.createElement('div');
-    mask.className = 'fddl-modal-mask';
-    mask.innerHTML = '<section class="fddl-modal fddl-block-modal"><div class="fddl-block-head"><span class="fddl-block-icon">!</span><div><h3>' + esc(title) + '</h3><p>' + messageHtml + '</p></div></div><footer class="fddl-block-foot"><button type="button" class="fddl-btn fddl-btn-primary" data-fdl-close>我知道了</button></footer></section>';
-    document.body.appendChild(mask);
-    mask.addEventListener('click', function (e) {
-      if (e.target === mask || e.target.closest('[data-fdl-close]')) mask.remove();
-    });
-  }
-
-  function openOverLimitModal(files, mb) {
-    openBlockModal('超出单次打包上限', '当前目录可下载文件共 <b>' + files + '</b> 个（约 ' + fmtSize(mb) + '），超出单次打包上限（最多 ' + LIMIT_FILES + ' 个文件 / ' + LIMIT_MB + ' MB），请取消部分附加项或<b>进入子目录分批下载</b>。');
   }
 
   /* ---------- 打包与 ZIP 生成（store-mode · UTF-8 EFS · 无外部依赖） ---------- */
@@ -468,8 +467,9 @@
     var id = result.id, user = CTX.currentUser();
     var finalList = selected.filter(function (it) {
       if (it.synthetic) return false;
-      if (CTX.securityLevel(it.doc) === 'secret') return false;
-      if (!id.admin && id.perm !== 'download' && !CTX.hasUserGrant(it.doc, user, true)) return false;
+      var lvl = CTX.securityLevel(it.doc);
+      if (lvl === 'secret') return false;
+      if (lvl !== 'public' && !id.admin && id.perm !== 'download' && !CTX.hasUserGrant(it.doc, user, true)) return false;
       return true;
     });
     if (!finalList.length) { toast('打包前复核未发现可下载文件，已取消本次下载', true); return; }
