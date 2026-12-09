@@ -63,7 +63,7 @@ function mcpTabsHtml(cfg){
  var grid=shell.querySelector('.om-grid'),pager=shell.querySelector('.om-pager'),mask=shell.querySelector('#omTagMask'),first=document.createElement('section');
  first.className='om-tool-tab-panel';first.dataset.toolPanel='0';grid.parentNode.insertBefore(first,grid);first.appendChild(grid);first.appendChild(pager);
  var custom=document.createElement('section');
- custom.className='om-tool-tab-panel om-tool-section';custom.dataset.toolPanel='1';custom.hidden=true;custom.id='tool-section-custom-mcp';
+ custom.className='om-tool-tab-panel om-tool-section';custom.dataset.toolPanel='1';custom.hidden=true;custom.id='tool-section-custom-mcp';custom.innerHTML='<header><h2>自定义MCP</h2><span>0 项</span></header><div class="om-tool-empty">暂无自定义MCP</div>';
 
  mask.parentNode.insertBefore(custom,mask);
  return shell.innerHTML
