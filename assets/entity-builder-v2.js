@@ -18,6 +18,7 @@ function modelSteps(){return [1,2,4]}
 function openMapping(card){var u=new URL(location.href);var model=window.KnoraOntologyPublication&&window.KnoraOntologyPublication.modelForCard(card);u.searchParams.set('entityId',model&&model.entityKey||card.querySelector('.om-api').textContent.trim());u.searchParams.set('entityName',card.querySelector('h3').textContent.trim());if(model)u.searchParams.set('ontologyModel',model.id);else u.searchParams.delete('ontologyModel');u.searchParams.set('entityScope',card.dataset.projectOrigin==='shared'?'shared':'created');history.replaceState(null,'',u);load();mappingOnly=true;state.step=3;render()}
 window.KnoraEntityBuilder={openMapping:openMapping,state:function(){return state},save:function(){save()},select:function(card){page.querySelectorAll('[data-eb-active-card]').forEach(function(c){c.removeAttribute('data-eb-active-card')});card.dataset.ebActiveCard='1';load()}};
 function applyPropertyType(property){
+  if(property[2]==='知识库'){if(['主键','标题'].includes(property[3]))property[3]='';const meta=property[7]??={};meta.title=false;['精确','全文','语义'].forEach(k=>meta[k]=false);property[6]=undefined;}
   const isEnum=property[2]==='枚举';
   if((isEnum || property[3]==='主键') && property[7])property[7].multi=false;
   if(property[6])property[6].enabled=isEnum && !!property[6].values?.length;
@@ -44,10 +45,10 @@ function properties(){
 function propertyRow(p,i){
   const m=p[7]||{},lock=state.shared&&p[5],pk=p[3]==='主键',dis=lock?'disabled':'',text=p[2]==='字符串';
   const check=(name,on,disabled,label='')=>`<label><input type="checkbox" data-ed="${name}" ${on?'checked':''} ${disabled?'disabled':''}>${label}</label>`;
-  return `<tr data-pos="${i}"><td><span draggable="${!lock}" data-drag title="拖动排序">⠿</span> ${i+1}</td><td><select data-eb-prop-type="${i}" ${dis}>${window.KnoraAttributeRules.types.map(t=>'<option '+(p[2]===t?'selected':'')+'>'+t+'</option>').join('')}</select></td>
+  return `<tr data-pos="${i}"><td><span draggable="${!lock}" data-drag title="拖动排序">⠿</span> ${i+1}</td><td><select data-eb-prop-type="${i}" ${dis}>${[...window.KnoraAttributeRules.types,'知识库'].map(t=>'<option '+(p[2]===t?'selected':'')+'>'+t+'</option>').join('')}</select></td>
   <td><input aria-label="名称" data-eb-prop-name="${i}" value="${esc(p[0])}" ${dis}><input aria-label="API名称" data-ed="api" value="${esc(p[1])}" ${lock||pk?'disabled':''}></td><td>${check('multi',m.multi,lock||pk||p[2]==='枚举')}</td>
-  <td>${['精确','全文','语义'].map(k=>check(k,text&&m[k],lock||!text,k)).join('')}</td><td>${check('pk',pk,lock||pk||m.multi||state.shared)}</td><td>${check('title',m.title??(p[3]==='标题'),lock||state.shared)}</td>
-  <td><textarea data-ed="desc" placeholder="请输入描述" ${dis}>${esc(m.desc)}</textarea></td><td><button data-eb-rule="${i}" ${dis}>⚙ 设置</button><button data-eb-delete-prop="${i}" ${pk||lock?'disabled':''}>⊖ 删除</button><button data-insert="${i}">⊕ 插入</button></td></tr>`;
+  <td>${['精确','全文','语义'].map(k=>check(k,text&&m[k],lock||!text,k)).join('')}</td><td>${check('pk',pk,lock||pk||m.multi||state.shared||p[2]==='知识库')}</td><td>${check('title',m.title??(p[3]==='标题'),lock||state.shared||p[2]==='知识库')}</td>
+  <td><textarea data-ed="desc" placeholder="请输入描述" ${dis}>${esc(m.desc)}</textarea></td><td><button data-eb-rule="${i}" ${dis|| (p[2]==='知识库'?'disabled title="此类型无需特殊配置"':'')}>⚙ 设置</button><button data-eb-delete-prop="${i}" ${pk||lock?'disabled':''}>⊖ 删除</button><button data-insert="${i}">⊕ 插入</button></td></tr>`;
 }
 function applySearch(){page.querySelectorAll('[data-pos]').forEach(row=>{const p=state.properties[+row.dataset.pos];row.hidden=![p[0],p[1]].some(v=>String(v).toLowerCase().includes(filterText.toLowerCase()))})}
 page.addEventListener('input',e=>{if(e.target.matches('[data-ed-search]')){filterText=e.target.value;applySearch()}});
@@ -59,8 +60,10 @@ page.addEventListener('change',e=>{
   else if(k==='api')p[1]=e.target.value.trim()||p[1];
   else if(k)(p[7]??={})[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
   if(k==='multi'&&!e.target.checked&&Array.isArray(p[6]?.defaultValue)&&!['文件','图片'].includes(p[2]))p[6].defaultValue=p[6].defaultValue[0]??'';
+  if(p[2]==='知识库'&&(k==='api'||k==='desc'||e.target.matches('[data-eb-prop-name]'))){save();return;}
   if(k||e.target.matches('[data-eb-prop-type],[data-eb-prop-name]'))render();
 });
+page.addEventListener('input',e=>{const row=e.target.closest('[data-pos]');if(!row||e.target.disabled)return;const p=state.properties[+row.dataset.pos];if(p[2]!=='知识库')return;if(e.target.dataset.ed==='api'){p[1]=e.target.value.trim();save()}if(e.target.dataset.ed==='desc'){(p[7]??={}).desc=e.target.value;save()}});
 let dragIndex;
 page.addEventListener('dragstart',e=>{if(e.target.matches('[data-drag]'))dragIndex=+e.target.closest('tr').dataset.pos});
 page.addEventListener('dragover',e=>{if(dragIndex!==undefined)e.preventDefault()});
@@ -79,7 +82,7 @@ document.addEventListener('click',function(e){
   const btn=e.target.closest('[data-eb-rule]');
   if(!btn)return;
   const p=state.properties[Number(btn.dataset.ebRule)];
-  if(!p || state.shared && p[5])return;
+  if(!p || p[2]==='知识库' || state.shared && p[5])return;
   const samplePublished=!state.newEntity&&defaults().properties.some(x=>x[1]===p[1]&&x[2]==='字符串');
   window.KnoraAttributeRules.open({object:state.name,allFields:state.properties.map(x=>({name:x[0],api:x[1],type:x[2]})),fields:[{name:p[0],api:p[1],type:p[2],multi:!!p[7]?.multi,publishedMax:p[7]?.publishedMax??(samplePublished?Math.min(2048,p[6]?.maxLength??2048):0)}],
     read:()=>p[6],save:(_,rule)=>{p[6]=rule;render();}});
