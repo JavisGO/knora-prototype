@@ -189,7 +189,21 @@
     var existing = document.getElementById('dvDiffMask');
     if (existing) existing.remove();
 
-    var pair = resolveDefaultPair(versions, rec.effectiveId, options.clickedVersionId);
+    var pair = null;
+    if (options.leftId && options.rightId && options.leftId !== options.rightId) {
+      var leftFound = versions.find(function (v) { return v.id === options.leftId; });
+      var rightFound = versions.find(function (v) { return v.id === options.rightId; });
+      if (leftFound && rightFound) {
+        var leftNum = Number(leftFound.number) || 0;
+        var rightNum = Number(rightFound.number) || 0;
+        pair = leftNum <= rightNum
+          ? { leftId: leftFound.id, rightId: rightFound.id }
+          : { leftId: rightFound.id, rightId: leftFound.id };
+      }
+    }
+    if (!pair) {
+      pair = resolveDefaultPair(versions, rec.effectiveId, options.clickedVersionId);
+    }
     var state = {
       leftId: pair.leftId,
       rightId: pair.rightId

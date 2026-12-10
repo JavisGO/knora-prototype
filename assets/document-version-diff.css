@@ -32,6 +32,89 @@
   cursor: not-allowed;
 }
 
+.dv2-compare-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border: 1px solid #e1e8f2;
+  border-radius: 8px;
+  background: #f8fafd;
+}
+
+.dv2-compare-bar.ready {
+  border-color: #bcd6fb;
+  background: #eff6ff;
+}
+
+.dv2-compare-hint {
+  font-size: 12px;
+  color: #5b6d85;
+}
+
+.dv2-compare-bar.ready .dv2-compare-hint {
+  color: #164ea6;
+  font-weight: 600;
+}
+
+.dv2-compare-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dv2-compare-clear {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #d5dde9;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #596a82;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dv2-compare-clear:hover {
+  border-color: #9fb7d8;
+  color: #1e3352;
+}
+
+.dv2-compare-trigger.primary {
+  height: 30px;
+  border-color: #0967f4;
+  background: #0967f4;
+  color: #ffffff;
+}
+
+.dv2-compare-trigger.primary:hover {
+  background: #0759d6;
+  color: #ffffff;
+}
+
+.dv2-check-col {
+  width: 38px;
+  text-align: center;
+}
+
+.dv2-compare-check {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: #0967f4;
+  vertical-align: middle;
+}
+
+.dv2-compare-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.dv2-version-table tr.is-selected {
+  background: #eef5ff;
+}
+
 .dv-diff-mask {
   position: fixed;
   inset: 0;
