@@ -370,7 +370,7 @@
     });
   }
 
-  // 1.3 上传弹窗 (.ku-modal) 注入密级单选（默认普通）
+  // 1.3 上传弹窗 (.ku-modal) 文件列表直接改密级（默认「普通」，多文件顶部一行快捷批量设）
   function enhanceUploadModal() {
     document.querySelectorAll('.ku-modal').forEach(function (modal) {
       if (modal.getAttribute('data-dsl-upload-mounted') === '1') return;
@@ -378,44 +378,168 @@
       if (!headerH2 || headerH2.textContent.indexOf('上传到部门') === -1) return;
 
       modal.setAttribute('data-dsl-upload-mounted', '1');
-      var selectedLevel = 'normal';
+      // 记录每个文件名的密级配置：{ [fname]: level }，新文件一律默认「普通」
+      var fileStates = {};
 
-      var block = document.createElement('section');
-      block.className = 'dsl-upload-block';
-      block.innerHTML =
-        '<div class="dsl-upload-head">' +
-        '  <b>文档密级（权限前置）</b>' +
-        '  <span>默认「普通」，上传人可按需调整</span>' +
-        '</div>' +
-        renderLevelCardsHtml('dsl-upload-level', 'normal') +
-        '<div class="dsl-level-tip tip-normal" data-dsl-tip>' + esc(LEVELS.normal.impactTip) + '</div>';
+      var kuFiles = modal.querySelector('.ku-files');
 
-      var anchor = modal.querySelector('.md-upload') || modal.querySelector('footer');
-      if (anchor) anchor.parentNode.insertBefore(block, anchor);
+      // 列表上方统计与批量操作条 + 下方风险提示条
+      var summaryBar = document.createElement('div');
+      summaryBar.className = 'dsl-upload-summary';
+      summaryBar.hidden = true;
 
-      bindLevelCards(block, 'dsl-upload-level', function (val) {
-        selectedLevel = val;
-      });
+      var riskBar = document.createElement('div');
+      riskBar.className = 'dsl-risk-bar';
+      riskBar.hidden = true;
 
-      // 提交上传时记录新上传文件的密级
+      if (kuFiles) {
+        kuFiles.parentNode.insertBefore(summaryBar, kuFiles);
+        kuFiles.insertAdjacentElement('afterend', riskBar);
+      }
+
+      function renderSummaryAndRisk(activeNames) {
+        var counts = { public: 0, normal: 0, secret: 0 };
+        activeNames.forEach(function (fname) {
+          var lv = fileStates[fname] || 'normal';
+          counts[lv] = (counts[lv] || 0) + 1;
+        });
+
+        if (activeNames.length >= 2) {
+          summaryBar.hidden = false;
+          var parts = [];
+          if (counts.normal) parts.push('普通 ' + counts.normal);
+          if (counts.public) parts.push('公开 ' + counts.public);
+          if (counts.secret) parts.push('🔒 秘密 ' + counts.secret);
+          summaryBar.innerHTML =
+            '<span>待上传文件（共 <b>' + activeNames.length + '</b> 份：' + parts.join(' · ') + '）</span>' +
+            '<span class="dsl-approval-batch-actions">' +
+            '  <span style="color:#64748b;">批量设为：</span>' +
+            '  <button type="button" class="dsl-mini-btn btn-public" data-dsl-upload-batch="public">公开</button>' +
+            '  <button type="button" class="dsl-mini-btn" data-dsl-upload-batch="normal">普通</button>' +
+            '  <button type="button" class="dsl-mini-btn btn-secret" data-dsl-upload-batch="secret">🔒 秘密</button>' +
+            '</span>';
+          summaryBar.querySelectorAll('[data-dsl-upload-batch]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var targetLv = btn.getAttribute('data-dsl-upload-batch');
+              activeNames.forEach(function (fname) {
+                fileStates[fname] = targetLv;
+              });
+              syncUploadFileRows();
+            });
+          });
+        } else {
+          summaryBar.hidden = true;
+        }
+
+        if (activeNames.length > 0 && (counts.public > 0 || counts.secret > 0)) {
+          riskBar.hidden = false;
+          riskBar.className = 'dsl-risk-bar' + (counts.secret > 0 ? ' has-secret' : '');
+          var tips = [];
+          if (counts.public > 0) tips.push(counts.public + ' 份「公开」（全企业可见可下载）');
+          if (counts.secret > 0) tips.push(counts.secret + ' 份「秘密」（阻断上级与部门角色可见且禁止下载）');
+          riskBar.innerHTML = '⚠ 本次上传包含 ' + tips.join('、') + '，请确认密级无误。';
+        } else {
+          riskBar.hidden = true;
+        }
+      }
+
+      function syncUploadFileRows() {
+        if (!kuFiles) return;
+        var rows = Array.prototype.slice.call(kuFiles.children).filter(function (el) {
+          return el.tagName === 'DIV';
+        });
+        var activeNames = [];
+
+        rows.forEach(function (row) {
+          var removeBtn = row.querySelector('button[data-remove]');
+          var fname = row.getAttribute('data-dsl-fname');
+          if (!fname) {
+            var clone = row.cloneNode(true);
+            clone.querySelectorAll('button, select, .dsl-ku-file-ops').forEach(function (n) { n.remove(); });
+            fname = normalizeDocKey(clone.textContent);
+            if (!fname) return;
+            row.setAttribute('data-dsl-fname', fname);
+          }
+          activeNames.push(fname);
+
+          if (!fileStates[fname]) {
+            fileStates[fname] = 'normal';
+          }
+          var lv = fileStates[fname];
+
+          if (!row.classList.contains('dsl-ku-file-row')) {
+            row.classList.add('dsl-ku-file-row');
+            var nameSpan = document.createElement('span');
+            nameSpan.className = 'dsl-ku-file-name';
+            nameSpan.title = fname;
+            nameSpan.textContent = fname;
+
+            var ops = document.createElement('span');
+            ops.className = 'dsl-ku-file-ops';
+
+            var sel = document.createElement('select');
+            sel.className = 'dsl-approval-select level-' + lv;
+            sel.setAttribute('aria-label', fname + ' 密级');
+            sel.innerHTML =
+              '<option value="public">公开</option>' +
+              '<option value="normal">普通</option>' +
+              '<option value="secret">🔒 秘密</option>';
+            sel.value = lv;
+
+            sel.addEventListener('change', function () {
+              fileStates[fname] = sel.value;
+              syncUploadFileRows();
+            });
+
+            ops.appendChild(sel);
+            if (removeBtn) ops.appendChild(removeBtn);
+
+            row.innerHTML = '';
+            row.appendChild(nameSpan);
+            row.appendChild(ops);
+          } else {
+            var existingSel = row.querySelector('select');
+            if (existingSel) {
+              existingSel.value = lv;
+              existingSel.className = 'dsl-approval-select level-' + lv;
+            }
+          }
+        });
+
+        renderSummaryAndRisk(activeNames);
+      }
+
+      if (kuFiles) {
+        var fileObserver = new MutationObserver(function () {
+          syncUploadFileRows();
+        });
+        fileObserver.observe(kuFiles, { childList: true });
+        syncUploadFileRows();
+      }
+
+      // 提交上传时按单文件分别保存密级（默认「普通」）
       var submitBtn = modal.querySelector('.ku-submit');
       if (submitBtn) {
         submitBtn.addEventListener(
           'click',
           function () {
-            var fileItems = modal.querySelectorAll('.ku-files strong, .ku-files .ku-file-name, .ku-files b');
-            fileItems.forEach(function (el) {
-              var fname = normalizeDocKey(el.textContent);
-              if (fname) setLevel(fname, selectedLevel);
-            });
-            // 同时监听输入控件里的 files
+            if (kuFiles) {
+              kuFiles.querySelectorAll('.dsl-ku-file-row').forEach(function (row) {
+                var fname = row.getAttribute('data-dsl-fname');
+                var sel = row.querySelector('select');
+                var lv = sel ? sel.value : (fileStates[fname] || 'normal');
+                if (fname) setLevel(fname, lv);
+              });
+            }
             var fileInput = modal.querySelector('input[type="file"]');
             if (fileInput && fileInput.files && fileInput.files.length) {
               Array.prototype.forEach.call(fileInput.files, function (f) {
-                if (f && f.name) setLevel(f.name, selectedLevel);
+                if (f && f.name) {
+                  setLevel(f.name, fileStates[normalizeDocKey(f.name)] || 'normal');
+                }
               });
             }
-            window.__dslLastUploadLevel = selectedLevel;
+            window.__dslLastUploadLevel = 'normal';
           },
           true
         );
@@ -623,6 +747,8 @@
   }
 
   // ==================== 4. 工作台审批中心 (portal-mine.html) ====================
+  var approvalOrigLevels = {};
+
   function enhanceApprovalModal() {
     if (document.body.getAttribute('data-page') !== 'mine') return;
 
@@ -631,8 +757,7 @@
       if (!section) return;
 
       var editable = !!container.querySelector('.approval-scope-check');
-      var hasDoc = false;
-      var pendingAdjustments = {};
+      var docEntries = [];
 
       Array.prototype.forEach.call(container.children, function (itemEl) {
         // 识别文档类条目（跳过纯数据表/数据库/目录等非文档项）
@@ -647,44 +772,197 @@
           if (!docName) return;
           titleEl.setAttribute('data-dsl-raw-name', docName);
         }
-        hasDoc = true;
 
         var level = getLevel(docName);
-        if (!itemEl.querySelector('[data-dsl-approval-wrap]')) {
-          var wrap = document.createElement('span');
+        if (!approvalOrigLevels[docName]) {
+          approvalOrigLevels[docName] = level;
+        }
+        var origLevel = approvalOrigLevels[docName];
+        var wrap = itemEl.querySelector('[data-dsl-approval-wrap]');
+        if (!wrap) {
+          wrap = document.createElement('span');
           wrap.className = 'dsl-approval-control';
           wrap.setAttribute('data-dsl-approval-wrap', '1');
+          wrap.setAttribute('data-dsl-orig-level', origLevel);
 
           if (editable) {
             wrap.innerHTML =
               '<label>密级：</label>' +
+              '<span class="dsl-diff-orig" data-dsl-diff-orig hidden></span>' +
               '<select class="dsl-approval-select level-' + level + '" data-dsl-approval-doc="' + esc(docName) + '">' +
               '  <option value="public"' + (level === 'public' ? ' selected' : '') + '>公开</option>' +
               '  <option value="normal"' + (level === 'normal' ? ' selected' : '') + '>普通</option>' +
               '  <option value="secret"' + (level === 'secret' ? ' selected' : '') + '>🔒 秘密</option>' +
-              '</select>';
+              '</select>' +
+              '<span class="dsl-diff-tag" data-dsl-diff-tag hidden>已修改</span>';
+
             var sel = wrap.querySelector('select');
             sel.addEventListener('change', function () {
               var v = sel.value;
-              sel.className = 'dsl-approval-select level-' + v;
-              pendingAdjustments[docName] = v;
               setLevel(docName, v);
+              updateApprovalSectionState();
               showToast('审批复核：已将「' + docName + '」密级调整为【' + LEVELS[v].label + '】');
             });
+
+            var scopeCb = itemEl.querySelector('.approval-scope-check input[type="checkbox"]');
+            if (scopeCb && !scopeCb.getAttribute('data-dsl-bound')) {
+              scopeCb.setAttribute('data-dsl-bound', '1');
+              scopeCb.addEventListener('change', function () {
+                updateApprovalSectionState();
+              });
+            }
           } else {
             wrap.appendChild(createBadge(level));
           }
 
           titleEl.insertAdjacentElement('afterend', wrap);
         }
+
+        docEntries.push({
+          itemEl: itemEl,
+          docName: docName,
+          wrap: wrap,
+          origLevel: wrap.getAttribute('data-dsl-orig-level') || level
+        });
       });
 
-      if (hasDoc && editable && !section.querySelector('.dsl-approval-banner')) {
-        var banner = document.createElement('div');
-        banner.className = 'dsl-approval-banner';
-        banner.innerHTML =
-          '<b>文档密级复核：</b>审批人可直接在下方调整每份文档的密级（公开 / 普通 / 秘密），审批通过后将按调整后的密级生效。';
-        container.parentNode.insertBefore(banner, container);
+      function updateApprovalSectionState() {
+        if (!editable || !docEntries.length) return;
+        var counts = { public: 0, normal: 0, secret: 0 };
+        var activeCount = 0;
+        var changedCount = 0;
+
+        docEntries.forEach(function (entry) {
+          var cb = entry.itemEl.querySelector('.approval-scope-check input[type="checkbox"]');
+          var included = !cb || cb.checked;
+          var sel = entry.wrap.querySelector('select');
+          var origEl = entry.wrap.querySelector('[data-dsl-diff-orig]');
+          var tagEl = entry.wrap.querySelector('[data-dsl-diff-tag]');
+          if (!sel) return;
+
+          var cur = sel.value;
+          sel.disabled = !included;
+          sel.className = 'dsl-approval-select level-' + cur;
+
+          var isChanged = cur !== entry.origLevel;
+          if (origEl) {
+            origEl.hidden = !isChanged;
+            origEl.textContent = LEVELS[entry.origLevel].label + ' →';
+          }
+          if (tagEl) {
+            tagEl.hidden = !isChanged;
+          }
+
+          if (included) {
+            activeCount++;
+            counts[cur] = (counts[cur] || 0) + 1;
+            if (isChanged) changedCount++;
+          }
+        });
+
+        var banner = section.querySelector('.dsl-approval-banner');
+        if (banner) {
+          var statsParts = [];
+          if (counts.normal) statsParts.push('普通 ' + counts.normal);
+          if (counts.public) statsParts.push('公开 ' + counts.public);
+          if (counts.secret) statsParts.push('🔒 秘密 ' + counts.secret);
+          var summaryEl = banner.querySelector('[data-dsl-approval-summary]');
+          if (summaryEl) {
+            summaryEl.innerHTML =
+              '<b>文档密级复核</b>（待生效 ' + activeCount + ' 份' +
+              (statsParts.length ? '：' + statsParts.join(' · ') : '') +
+              (changedCount > 0 ? ' · <span style="color:#1d4ed8;">已调整 ' + changedCount + ' 份</span>' : '') +
+              '）';
+          }
+          var resetBtn = banner.querySelector('[data-dsl-approval-reset]');
+          if (resetBtn) resetBtn.disabled = changedCount === 0;
+        }
+
+        var risk = section.querySelector('[data-dsl-approval-risk]');
+        if (risk) {
+          if (activeCount > 0 && (counts.public > 0 || counts.secret > 0)) {
+            risk.hidden = false;
+            risk.className = 'dsl-risk-bar' + (counts.secret > 0 ? ' has-secret' : '');
+            var tips = [];
+            if (counts.public > 0) tips.push(counts.public + ' 份「公开」（全企业可见可下载）');
+            if (counts.secret > 0) tips.push(counts.secret + ' 份「秘密」（阻断穿透且禁止下载）');
+            risk.innerHTML = '⚠ 审批通过后将生效：' + tips.join('、') + '。';
+          } else {
+            risk.hidden = true;
+          }
+        }
+      }
+
+      if (docEntries.length && editable) {
+        if (!section.querySelector('.dsl-approval-banner')) {
+          var banner = document.createElement('div');
+          banner.className = 'dsl-approval-banner';
+          banner.innerHTML =
+            '<div class="dsl-approval-banner-top">' +
+            '  <span data-dsl-approval-summary><b>文档密级复核</b></span>' +
+            (docEntries.length >= 2
+              ? '<button type="button" class="dsl-link-btn" data-dsl-approval-reset disabled>恢复申请时密级</button>'
+              : '') +
+            '</div>' +
+            (docEntries.length >= 2
+              ? '<div class="dsl-approval-batch-bar">' +
+                '  <span style="color:#475569;">批量设置已勾选文档：</span>' +
+                '  <div class="dsl-approval-batch-actions">' +
+                '    <button type="button" class="dsl-mini-btn btn-public" data-dsl-approval-batch="public">全部设为公开</button>' +
+                '    <button type="button" class="dsl-mini-btn" data-dsl-approval-batch="normal">全部设为普通</button>' +
+                '    <button type="button" class="dsl-mini-btn btn-secret" data-dsl-approval-batch="secret">全部设为🔒秘密</button>' +
+                '  </div>' +
+                '</div>'
+              : '');
+
+          banner.querySelectorAll('[data-dsl-approval-batch]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var targetLv = btn.getAttribute('data-dsl-approval-batch');
+              var affected = 0;
+              docEntries.forEach(function (entry) {
+                var cb = entry.itemEl.querySelector('.approval-scope-check input[type="checkbox"]');
+                if (cb && !cb.checked) return;
+                var sel = entry.wrap.querySelector('select');
+                if (sel) {
+                  sel.value = targetLv;
+                  setLevel(entry.docName, targetLv);
+                  affected++;
+                }
+              });
+              updateApprovalSectionState();
+              if (affected > 0) {
+                showToast('已批量将 ' + affected + ' 份待审批文档调整为【' + LEVELS[targetLv].label + '】');
+              }
+            });
+          });
+
+          var resetBtn = banner.querySelector('[data-dsl-approval-reset]');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+              docEntries.forEach(function (entry) {
+                var sel = entry.wrap.querySelector('select');
+                if (sel) {
+                  sel.value = entry.origLevel;
+                  setLevel(entry.docName, entry.origLevel);
+                }
+              });
+              updateApprovalSectionState();
+              showToast('已恢复全部文档为申请时密级');
+            });
+          }
+
+          container.parentNode.insertBefore(banner, container);
+        }
+
+        if (!section.querySelector('[data-dsl-approval-risk]')) {
+          var risk = document.createElement('div');
+          risk.className = 'dsl-risk-bar';
+          risk.setAttribute('data-dsl-approval-risk', '1');
+          risk.hidden = true;
+          container.insertAdjacentElement('afterend', risk);
+        }
+
+        updateApprovalSectionState();
       }
     });
   }

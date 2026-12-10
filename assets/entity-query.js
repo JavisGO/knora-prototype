@@ -188,12 +188,14 @@
   }
   function edgeDetail(id){
     const edge=result?.edges?.find(e=>e.id===id);if(!edge)return;
+    if(window.KnoraProvenance){if(dialog.open)dialog.close();window.KnoraProvenance.openRecord({id:edge.id,kind:'relation',type:edge.type,props:{关系编号:edge.id,起点实体:edge.source,终点实体:edge.target}});return;}
     focusBefore=document.activeElement;
     const source=records.find(r=>r.id===edge.source),target=records.find(r=>r.id===edge.target);
     dialog.innerHTML=`<header><div><small>关系详情</small><h2>${esc(edge.type)}</h2></div><button data-close aria-label="关闭详情">×</button></header><div class="eq-detail-body"><dl><dt>关系编号</dt><dd>${esc(edge.id)}</dd><dt>起点实体</dt><dd>${entityLink(source)}</dd><dt>终点实体</dt><dd>${entityLink(target)}</dd><dt>方向</dt><dd>产线预警单 → 生产批次</dd></dl></div>`;
     dialog.showModal();dialog.querySelector('[data-close]').focus();
   }
   function detail(id){const r=records.find(x=>x.id===id);if(!r)return;
+    if(window.KnoraProvenance){if(dialog.open)dialog.close();window.KnoraProvenance.openRecord({id:r.id,kind:'entity',type:r.type,props:{编号:r.id,名称:r.name,所属产线:r.line,时间:r.time,...(r.level?{预警等级:r.level}:{})}});return;}
     if(!dialog.open)focusBefore=document.activeElement;
     const related=r.batch?records.filter(x=>x.id===r.batch):records.filter(x=>x.batch===r.id);
     dialog.innerHTML=`<header><div><small>${esc(r.type)}</small><h2>${esc(r.name)}</h2></div><button data-close aria-label="关闭详情">×</button></header><div class="eq-detail-body"><h3>实体属性</h3><dl><dt>编号</dt><dd>${esc(r.id)}</dd><dt>所属产线</dt><dd>${esc(r.line)}</dd><dt>时间</dt><dd>${esc(r.time)}</dd>${r.level?'<dt>预警等级</dt><dd>'+esc(r.level)+'</dd>':''}</dl><h3>关联关系</h3><p class="eq-muted">以下为当前实体的关联数据，不改变原查询结果。</p>${related.map(x=>`<div class="eq-related"><span>${r.batch?'关联批次':'关联预警'}</span>${entityLink(x)}<small>${esc(x.type)} →</small></div>`).join('')||'<p>暂无可查看的关联实体</p>'}</div>`;
