@@ -82,7 +82,7 @@
       items: [
         { module: "aigo", label: "自动建模", icon: "spark" },
         { module: "graph", label: "业务本体", icon: "network", group: ["graph", "entity", "relation", "event"] },
-        { module: "kextract", label: "知识抽取", icon: "funnel" },
+        { module: "kextract", label: "文档抽取", icon: "funnel" },
       ],
     },
     {
@@ -96,6 +96,7 @@
       title: "业务行为",
       items: [
         { module: "action", label: "业务行动", icon: "action" },
+        { module: "reasoning", label: "智能体", icon: "graph" },
         { module: "tool", label: "平台工具", icon: "tool" },
         { module: "mcp", label: "MCP", icon: "plug" },
         { module: "skill", label: "Skill", icon: "medal" },
@@ -190,6 +191,10 @@
           "</div>" +
           g.items
             .map(function (item) {
+              if (item.module === "kextract") {
+                const project = new URLSearchParams(location.search).get("project") || "personal";
+                return row(item, { href: "jinglun.html?view=project-extraction&project=" + encodeURIComponent(project) });
+              }
               if (item.module) {
                 var cm = ctx.module || (onKb ? "aigo" : "");
                 var current = app === "ontology" && (item.group ? item.group.indexOf(cm) > -1 : cm === item.module);
@@ -286,3 +291,81 @@
     projectApps: ["ontology", "jinglun", "entity", "graph"],
   };
 })(window);
+
+
+(function(){
+ 'use strict';
+ const stateKey='knora:notification-drawer:v1';
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let states={},messages=[],active=null,filter='inbox',previousFocus=null,previousOverflow='';
+ try{states=JSON.parse(localStorage.getItem(stateKey)||'{}')}catch{}
+ function collect(){
+  const list=[];
+  document.querySelectorAll('#approvalNotificationPop .approval-notification-item').forEach((el,i)=>{
+   list.push({id:'existing-'+(el.dataset.kfNotice||el.getAttribute('href')||i),title:el.querySelector('b')?.textContent||'系统通知',body:el.querySelector('small')?.textContent||el.textContent,time:el.querySelector('em')?.textContent||'',href:el.getAttribute('href')});
+  });
+  const prefix='knora:1012a:unstructured-tasks:v1:';
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);if(!key.startsWith(prefix))continue;
+   try{
+    const tasks=JSON.parse(localStorage.getItem(key)||'[]');
+    for(const task of tasks)for(const n of task.updateNotifications||[]){
+     const batch=task.batches?.[n.index],directory=n.source==='directory';
+     list.unshift({id:key+':'+task.id+':'+n.index+':'+(n.completed?'completed':'started'),title:n.completed?'抽取完成，待校对':directory?'目录更新已触发抽取':'文档更新已触发抽取',time:n.time,body:'任务：'+task.name+'\n更新来源：'+(batch?.updateResource||(directory?'目录':'文档'))+'\n运行批次：第 '+(n.index+1)+' 批\n运行状态：'+(batch?.status||'待执行')+'\n请查看抽取结果并完成人工校对。',href:'jinglun.html?view=project-extraction&project='+encodeURIComponent(key.slice(prefix.length))+'&task='+encodeURIComponent(task.id)});
+    }
+   }catch{}
+  }
+  if(!list.length)list.push({id:'demo-resource-share',title:'资源分享已生效',time:'演示消息',body:'采购管理办法.pdf 已分享至采购项目，可在项目资源中查看。'});
+  return list.filter((m,i)=>list.findIndex(x=>x.id===m.id)===i);
+ }
+ function save(){localStorage.setItem(stateKey,JSON.stringify(states));const count=messages.filter(m=>!states[m.id]?.read&&!states[m.id]?.deleted).length;document.querySelectorAll('.approval-notification-wrap .badge').forEach(b=>b.textContent=count)}
+ function close(){document.getElementById('knora-notice-mask')?.remove();document.body.style.overflow=previousOverflow;previousFocus?.focus()}
+ function render(){
+  const mask=document.getElementById('knora-notice-mask');if(!mask)return;
+  const current=messages.find(m=>m.id===active);
+  const shown=messages.filter(m=>filter==='favorite'?states[m.id]?.favorite&&!states[m.id]?.deleted:!states[m.id]?.deleted);
+  mask.innerHTML='<section class="knora-notice-drawer" role="dialog" aria-modal="true" aria-label="消息通知"><header><b>消息通知</b><span></span><button data-notice-all>全部已读</button><button data-notice-close aria-label="关闭消息通知">×</button></header>'+(current?'<div class="knora-notice-detail"><button data-notice-back>← 返回通知列表</button><h2>'+escape(current.title)+'</h2><small>系统 · '+escape(current.time)+'</small><p>'+escape(current.body)+'</p>'+(current.href?'<a href="'+escape(current.href)+'">查看相关内容 ↗</a>':'')+'</div>':'<nav><button data-notice-filter="inbox" aria-selected="'+(filter==='inbox')+'">收件箱（'+messages.filter(m=>!states[m.id]?.deleted).length+'）</button><button data-notice-filter="favorite" aria-selected="'+(filter==='favorite')+'">收藏</button></nav><div class="knora-notice-list">'+shown.map(m=>'<article><button class="knora-notice-item" data-notice-open="'+escape(m.id)+'"><small><i class="'+(!states[m.id]?.read?'unread':'')+'">系</i> 系统 <time>'+escape(m.time)+'</time></small><strong>'+escape(m.title)+'</strong><p>'+escape(m.body.split('\n')[0])+'</p></button><div class="knora-notice-actions"><button data-notice-star="'+escape(m.id)+'" aria-label="收藏通知">'+(states[m.id]?.favorite?'★':'☆')+'</button><button data-notice-delete="'+escape(m.id)+'" aria-label="删除通知">删除</button></div></article>').join('')+(shown.length?'':'<p class="knora-notice-empty">暂无消息</p>')+'</div>')+'</section>';
+ }
+ document.addEventListener('click',event=>{
+  const trigger=event.target.closest('#approvalNotificationTrigger,.approval-notification-wrap > .top-btn');
+  if(trigger){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(document.getElementById('knora-notice-mask'))return;
+   previousFocus=trigger;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+   messages=collect();active=null;filter='inbox';
+   const mask=document.createElement('div');mask.id='knora-notice-mask';document.body.append(mask);render();mask.querySelector('[data-notice-close]').focus();return;
+  }
+  const mask=document.getElementById('knora-notice-mask');if(!mask||!mask.contains(event.target))return;
+  const b=event.target.closest('button');
+  if(event.target===mask||b?.hasAttribute('data-notice-close')){close();return}
+  if(!b)return;
+  if(b.hasAttribute('data-notice-all'))messages.forEach(m=>states[m.id]={...states[m.id],read:true});
+  if(b.dataset.noticeOpen){active=b.dataset.noticeOpen;states[active]={...states[active],read:true}}
+  if(b.hasAttribute('data-notice-back'))active=null;
+  if(b.dataset.noticeFilter)filter=b.dataset.noticeFilter;
+  if(b.dataset.noticeStar){const id=b.dataset.noticeStar;states[id]={...states[id],favorite:!states[id]?.favorite}}
+  if(b.dataset.noticeDelete){const id=b.dataset.noticeDelete;states[id]={...states[id],deleted:true}}
+  save();render();
+ },true);
+ document.addEventListener('keydown',e=>{
+  const mask=document.getElementById('knora-notice-mask');if(!mask)return;
+  if(e.key==='Escape'){e.stopImmediatePropagation();close()}
+  if(e.key==='Tab'){const els=[...mask.querySelectorAll('button,a[href]')],first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+ },true);
+ const style=document.createElement('style');
+ style.textContent='#knora-notice-mask{position:fixed;inset:0;z-index:2147483647;background:#17254270;backdrop-filter:blur(3px);display:flex;justify-content:flex-end}.knora-notice-drawer{width:min(530px,100vw);height:100%;background:#fff;color:#152c4e;display:flex;flex-direction:column;box-shadow:-8px 0 30px #13254120;font-size:14px}.knora-notice-drawer header{display:flex;align-items:center;gap:16px;padding:20px;border-bottom:1px solid #e4e8f1}.knora-notice-drawer header span{flex:1}.knora-notice-drawer button{border:0;background:transparent;color:#0967ff;cursor:pointer;font:inherit}.knora-notice-drawer nav{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #e4e8f1}.knora-notice-drawer nav button{padding:14px 0;color:#64758e;border-bottom:2px solid transparent}.knora-notice-drawer nav button[aria-selected=true]{color:#0967ff;border-bottom-color:#0967ff}.knora-notice-list{overflow:auto;flex:1;padding:0 20px}.knora-notice-list article{padding:16px 12px;border-bottom:1px solid #eef1f6}.knora-notice-list article:hover{background:#f6f8fc}.knora-notice-drawer .knora-notice-item{display:block;width:100%;text-align:left;color:inherit;padding:0}.knora-notice-item small{display:flex;align-items:center;color:#8a98ae;font-size:12px;gap:6px}.knora-notice-item time{margin-left:auto}.knora-notice-item i{position:relative;padding:5px;background:#e7f1ff;border-radius:6px;color:#0967ff;font-style:normal}.knora-notice-item i.unread:after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;background:#ed354d;border-radius:50%}.knora-notice-item strong{display:block;margin:12px 0}.knora-notice-item p{color:#8a98ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}.knora-notice-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}.knora-notice-detail{padding:24px;overflow:auto}.knora-notice-detail h2{font-size:20px;margin-top:24px}.knora-notice-detail small{color:#8a98ae}.knora-notice-detail p{white-space:pre-wrap;line-height:1.9;margin:24px 0}.knora-notice-empty{text-align:center;padding:50px;color:#8999ae}';
+ document.head.append(style);
+})();
+
+(function(){
+ const q=new URLSearchParams(location.search),name=q.get('qualityObject');if(!name)return;
+ const banner=document.createElement('section');
+ banner.style.cssText='position:fixed;bottom:24px;right:24px;z-index:10000;background:white;border:1px solid #b8cff2;border-radius:10px;padding:20px;max-width:440px;box-shadow:0 8px 30px #18345822';
+ const title=document.createElement('b');title.textContent='质量问题定位 · '+name;
+ const position=document.createElement('p');position.textContent='配置位置：'+(q.get('qualityPosition')||'基本信息');
+ const advice=document.createElement('p');advice.textContent=q.get('qualityAdvice')||'';
+ const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>banner.remove();
+ banner.append(title,position,advice,close);
+ const mount=()=>document.body.append(banner);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();

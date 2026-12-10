@@ -6,16 +6,19 @@
   height: 100vh;
   display: block;
 }
+body.document-viewer-v2-active .shell > .topbar,
+body.document-viewer-v2-active .shell > .workspace > .sidebar,
 .document-viewer-v2-active .topbar,
 .document-viewer-v2-active .sidebar {
-  display: none;
+  display: none !important;
 }
+body.document-viewer-v2-active .shell > .workspace,
 .document-viewer-v2-active .workspace {
-  height: 100vh;
-  display: block;
+  height: 100%;
+  display: block !important;
 }
 .document-viewer-v2-active .content {
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
   padding: 0;
   background: #fff;

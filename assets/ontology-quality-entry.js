@@ -2,8 +2,7 @@
 function syncEntryVisibility(nav){
   const group=nav.querySelector('.quality-entry-actions');
   if(!group)return;
-  const semantic=[...nav.querySelectorAll(':scope > div:first-child > button')].find(button=>button.textContent.trim()==='语义图谱');
-  group.hidden=!!semantic&&!semantic.classList.contains('active');
+  group.hidden=false;
 }
 function mount(){
   document.querySelectorAll('.semantic-view-switch').forEach(nav=>{
@@ -11,7 +10,7 @@ function mount(){
       nav.dataset.qualityMounted='true';
       const group=document.createElement('div');
       group.className='quality-entry-actions';
-      group.innerHTML='<button type="button" data-quality-history>评估历史</button> <button type="button" data-quality-entry>◇ 质量评估</button>';
+      group.innerHTML='<button type="button" data-quality-history>评估历史</button> <button type="button" data-quality-entry>图谱质量评估</button>';
       group.style.cssText='margin-left:auto';
       nav.append(group);
     }
@@ -30,7 +29,7 @@ document.addEventListener('click',event=>{
   event.stopImmediatePropagation();
   const current=new URL(location.href),target=new URL('ontology-quality.html',location.href);
   target.searchParams.set('project',current.searchParams.get('project')||'personal');
-  current.searchParams.set('graphView','semantic');
+  current.searchParams.set('graphView',nav.querySelector('[data-graph-view].active')?.dataset.graphView||'semantic');
   target.searchParams.set('return',current.pathname.split('/').pop()+current.search);
   target.searchParams.set('embed','1');
   if(button.matches('[data-quality-history]'))target.searchParams.set('mode','history');
@@ -38,7 +37,7 @@ document.addEventListener('click',event=>{
   frame.id='knora-quality-modal';
   frame.title='本体质量评估';
   frame.src=target.href;
-  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:10000';
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:2147483647';
   const previousOverflow=document.body.style.overflow;
   document.body.style.overflow='hidden';
   document.body.append(frame);
