@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  // Organization model publication only. Personal projects keep their existing publication behavior.
+  // All publication entries first show version differences and downstream impact. Personal projects stop after confirmation.
   const MODEL_TYPES = ['entity', 'relation', 'event'];
   const P=window.KnoraSpacePolicy;
   const STORE = 'knora:ontology-publication:v1';
@@ -145,12 +145,257 @@
     mask.innerHTML='<section class="op-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><div><small>本体管理</small><h2>'+esc(title)+'</h2></div><button data-op-close aria-label="关闭">×</button></header><main>'+body+'</main><footer>'+footer+'</footer></section>';
     mask.addEventListener('click',e=>{if(e.target===mask||e.target.closest('[data-op-close]'))mask.remove();});document.body.appendChild(mask);return mask;
   }
+  function definitionOf(model, released) {
+    if(released||!model.draft) return model.definition||null;
+    return model.draft||model.definition||null;
+  }
+  function textValue(value) {
+    if(value===true) return '是';
+    if(value===false||value==null||value==='') return '—';
+    return Array.isArray(value)?value.map(textValue).join('、'):String(value);
+  }
+  function propertyRows(definition,type) {
+    const source=type==='relation'?definition?.attributes||[]:definition?.properties||[];
+    if(type==='relation') return source.map(p=>({key:p.api||p.name||'',fields:{'属性名称':p.name||'','API 名称':p.api||'','说明':p.desc||'—'}})).filter(p=>p.key);
+    return source.map(p=>{
+      const rule=p[6]||{},display=p[7]||{},indexes=['精确','全文','语义'].filter(key=>display[key]).join('、');
+      if(Array.isArray(p)) return {key:p[1]||p[0]||'',fields:{'属性名称':p[0]||'','API 名称':p[1]||'','属性类型':p[2]||'字符串','业务角色':p[3]||'—','来源表':p[4]||'—','多值':display.multi?'是':'否','索引':indexes||'未设置','属性规则':rule.enabled||rule.maxLength||rule.defaultValue?'已配置':'未配置','说明':display.desc||p[8]||p[9]||'—'}};
+      return {key:p.api||p.name||'',fields:{'属性名称':p.name||'','API 名称':p.api||'','属性类型':p.type||'字符串','业务角色':p.role||p.key||'—','来源表':p.table||'—','多值':p.multi?'是':'否','索引':p.index?.enabled||p.index?'已设置':'未设置','属性规则':p.rule?'已配置':'未配置','说明':p.desc||'—'}};
+    }).filter(p=>p.key);
+  }
+  function mappingRows(definition,type) {
+    if(type==='entity') return (definition?.fieldMappings||[]).map(m=>({key:m.table+'.'+m.field,fields:{'源表':m.table||'—','源字段':m.field||'—','本体属性':m.property||'—'}}));
+    if(type!=='relation') return [];
+    const mode=(definition?.mode||'junction')==='direct'?'主外键直连':'中间表';
+    const tables=definition?.selectedTables||[];
+    const rows=[{key:'relation-mode',fields:{'配置项':'映射方式','当前值':mode}}];
+    if(tables.length) rows.push({key:'relation-tables',fields:{'配置项':'数据表','当前值':tables.join('、')}});
+    if(mode==='主外键直连') {
+      ['subject','object'].forEach(side=>{
+        const table=definition?.[side+'Table']||'—',field=definition?.[side+'SourceField']||'—';
+        rows.push({key:side+'-direct-key',fields:{'配置项':(side==='subject'?'主体':'客体')+'主键映射','当前值':table+'.'+field}});
+      });
+      const foreignSide=definition?.foreignSide==='object'?'object':'subject',targetSide=foreignSide==='subject'?'object':'subject';
+      rows.push({key:'relation-cross-match',fields:{'配置项':'跨表匹配条件','当前值':(definition?.[foreignSide+'Table']||'—')+'.'+(definition?.foreignKey||'—')+' = '+(definition?.[targetSide+'Table']||'—')+'.'+(definition?.targetKey||'—')}});
+    } else {
+      tables.forEach(table=>{
+        const binding=definition?.bindings?.[table]||{};
+        rows.push({key:'binding-'+table+'-subject',fields:{'配置项':'主体引用 · '+table,'当前值':binding.subjectColumn||'—'}});
+        rows.push({key:'binding-'+table+'-object',fields:{'配置项':'客体引用 · '+table,'当前值':binding.objectColumn||'—'}});
+      });
+    }
+    (definition?.attributes||[]).forEach(attr=>{
+      rows.push({key:'relation-attr-'+(attr.api||attr.name),fields:{'配置项':'属性映射 · '+(attr.name||'—'),'当前值':attr[definition?.mode||'junction']||'—'}});
+    });
+    return rows;
+  }
+  function baseRows(model) {
+    const current=model.definition,next=model.draft||model.definition;
+    return [
+      {key:'name',label:'名称',before:current?.name||model.name,after:next?.name||model.name},
+      {key:'api',label:'API 名称',before:current?.api||model.api,after:next?.api||model.api},
+      {key:'tags',label:'标签',before:current?.tags||'—',after:next?.tags||'—'},
+      {key:'desc',label:'业务说明',before:current?.desc||model.desc,after:next?.desc||model.desc}
+    ];
+  }
+  function modelCatalogRow(model) {
+    return (window.KnoraOntologyModelCatalog?.(model.type)||[]).find(row=>row[1]===model.api);
+  }
+  function modelDataVolume(model) {
+    return modelCatalogRow(model)?.[4]||'';
+  }
+  function modelApiName(api) {
+    return catalog().find(m=>m.api===api)?.name||api||'—';
+  }
+  function configLabel(key) {
+    return {subject:'主体实体',object:'客体实体',subjectNote:'主体引用说明',objectNote:'客体引用说明',
+      combineMode:'多源融合方式',conflictMode:'冲突处理策略',tablePriority:'数据表优先级',nullPolicy:'空值处理策略',
+      virtualTables:'虚拟表',relatedRelations:'关联关系',relatedEvents:'关联事件',publishSync:'发布后同步数据'}[key]
+      ||key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  }
+  function configValue(value) {
+    if(value==null||value==='') return '—';
+    if(Array.isArray(value)) return value.length?value.map(textValue).join('、'):'—';
+    if(typeof value==='boolean') return value?'开启':'关闭';
+    if(typeof value==='object') {
+      const values=Object.entries(value).map(([key,item])=>key+'：'+textValue(item));
+      return values.length?values.join('；'):'—';
+    }
+    return textValue(value);
+  }
+  function definitionContentRows(model,definition) {
+    const rows=[],type=model.type;
+    const add=(category,key,label,value)=>rows.push({key:category+':'+key,item:category+'：'+label,value:configValue(value)});
+    const addFields=(category,source,prefix='')=>Object.entries(source.fields).forEach(([field,value])=>add(category,prefix+field,(source.fields['属性名称']||source.fields['配置项']||source.key)+' · '+field,value));
+    baseRows({...model,definition:null,draft:definition}).forEach(row=>add('基础信息',row.key,row.label,row.after));
+    if(type==='relation') {
+      add('关系结构','subject','主体实体',modelApiName(definition?.subject||model.sourceApi));
+      add('关系结构','object','客体实体',modelApiName(definition?.object||model.targetApi));
+      add('关系结构','subjectNote','主体引用说明',definition?.subjectNote);
+      add('关系结构','objectNote','客体引用说明',definition?.objectNote);
+    }
+    propertyRows(definition,type).forEach(source=>addFields('属性变更',source,'property:'));
+    mappingRows(definition,type).forEach(source=>addFields('映射配置变更',source,'mapping:'));
+    if(type==='entity') {
+      add('数据映射配置','tables','映射源表',definition?.tables);
+      add('数据映射配置','copyTables','属性复制来源表',definition?.copyTables);
+      add('数据映射配置','mode','映射模式',definition?.mode);
+      add('数据映射配置','publishSync','发布后同步数据',definition?.publishSync);
+      add('数据映射配置','combineMode','多源融合方式',definition?.combineMode);
+      add('数据映射配置','conflictMode','冲突处理策略',definition?.conflictMode);
+      add('数据映射配置','tablePriority','数据表优先级',definition?.tablePriority);
+      add('数据映射配置','nullPolicy','空值处理策略',definition?.nullPolicy);
+      add('数据映射配置','fusionRules','逐属性融合规则',definition?.fusionRules);
+      Object.entries(definition?.virtualTables||{}).forEach(([key,table])=>add('数据映射配置','virtual:'+key,'虚拟表 · '+(table?.cn||key),(table?.name||key)+' · '+configValue(table?.fields?.length)+' 个字段'));
+      add('本体关联','relatedRelations','关联关系',definition?.relatedRelations);
+      add('本体关联','relatedEvents','关联事件',definition?.relatedEvents);
+    }
+    if(type==='event') {
+      const known=new Set(['name','api','tags','desc','status','created','saved']);
+      Object.entries(definition||{}).filter(([key])=>!known.has(key)&&typeof definition[key]!=='function').forEach(([key,value])=>add('事件配置',key,configLabel(key),value));
+    }
+    return rows;
+  }
+  function actualDefinitionRows(model) {
+    if(!model.draft||!model.version) return [];
+    const before=model.definition||{},after=model.draft,rows=[];
+    const equal=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+    const add=(item,value,requiresFlow=true)=>rows.push({item,value,requiresFlow});
+    ['name','tags'].forEach(key=>{if(!equal(before[key]??model[key],after[key]))add(key==='name'?'修改名称':'修改标签',configValue(before[key]??model[key])+' → '+configValue(after[key]),false)});
+    function attrs(d){return (model.type==='relation'?(d.attributes||[]):d.properties||d.attributes||[]).map(p=>Array.isArray(p)?{id:p.id,name:p[0],api:p[1],type:p[2],multi:!!p[7]?.multi,index:p[7]&&Object.fromEntries(['精确','全文','语义'].map(k=>[k,!!p[7][k]])),rule:p[6],desc:p[7]?.desc||p[8]||p[9]}:{id:p.id,name:p.name,api:p.api,type:p.type,multi:!!p.multi,index:p.index,rule:p.rule,desc:p.desc||p.description})}
+    const old=attrs(before),next=attrs(after),used=new Set();
+    next.forEach(n=>{const o=old.find(x=>!used.has(x)&&((n.id&&x.id===n.id)||(n.api&&x.api===n.api)))||old.find(x=>!used.has(x)&&x.name===n.name);
+      if(!o){add('新增属性','新增“'+n.name+'”属性');return}used.add(o);
+      Object.entries({name:'属性名称',api:'属性 API 名称',type:'属性类型',multi:'是否多值',index:'索引',rule:'属性规则',desc:'属性说明/描述'}).forEach(([key,title])=>{if(!equal(o[key],n[key]))add('编辑'+title,'“'+(n.name||n.api)+'”：'+configValue(o[key])+' → '+configValue(n[key]))});
+    });
+    old.filter(o=>!used.has(o)).forEach(o=>add('删除属性','删除“'+o.name+'”属性'));
+    const source=d=>({tables:d.tables||d.selectedTables||[],subjectTable:d.subjectTable,objectTable:d.objectTable,copyTables:d.copyTables});
+    const fields=d=>({fieldMappings:d.fieldMappings||[],bindings:d.bindings,subjectSourceField:d.subjectSourceField,objectSourceField:d.objectSourceField,foreignKey:d.foreignKey,targetKey:d.targetKey,mode:d.mode,attributes:(d.attributes||[]).map(p=>({api:p.api,junction:p.junction,direct:p.direct})).filter(p=>p.junction||p.direct)});
+    const sourceText=d=>[...(d.tables||d.selectedTables||[]),d.subjectTable,d.objectTable,...(d.copyTables||[])].filter(Boolean).join('、')||'未配置';
+    if(!equal(source(before),source(after)))add('源表变更',sourceText(before)+' → '+sourceText(after));
+    const mappingText=d=>{const rows=mappingRows(d,model.type==='event'?'entity':model.type);return rows.map(r=>Object.values(r.fields).join(' · ')).join('；')||'未配置'};
+    if(!equal(fields(before),fields(after)))add('映射字段变更',mappingText(before)+' → '+mappingText(after));
+    return rows;
+  }
+  function needsNewFlow(model){return !!model.version&&actualDefinitionRows(model).some(row=>row.requiresFlow)}
+  function mockDiff(model) {
+    if(model.type==='entity') return [
+      {item:'属性变更：修改客户等级枚举范围',value:'A / B / C → S / A / B / C',type:'修改',impact:'引用该属性的业务规则、看板筛选和智能体条件需要确认。',work:'业务规则负责人确认枚举含义'},
+      {item:'属性变更：添加最近跟进时间属性',value:'日期时间 · 全文、精确、语义索引',type:'新增',impact:'现有查询不受影响，发布后新增属性可被检索。',work:'重建检索索引'},
+      {item:'数据映射变更：扩展订单汇总来源',value:'customer_master → customer_master + order_summary',type:'修改',impact:'同步数据时需要合并多源字段，并按融合规则处理冲突。',work:'校验映射结果与数据融合规则'}
+    ];
+    if(model.type==='relation') return [
+      {item:'关系变更：调整客体实体',value:'客户 → 集团客户主体',type:'修改',impact:'原关系实例需要按新端点模型核对主外键。',work:'校验历史关系数据与端点主键'},
+      {item:'映射配置变更：扩展关系数据表',value:'customer_master → customer_master、customer_order',type:'修改',impact:'中间表关联字段变化时，数据同步口径会更新。',work:'重跑关系数据映射'},
+      {item:'属性变更：添加有效期属性',value:'日期 · 无索引',type:'新增',impact:'不删除既有数据，只扩展关系属性。',work:'确认属性在下游展示中的含义'}
+    ];
+    return [
+      {item:'事件载荷变更：添加触发字段',value:'客户等级 · 枚举',type:'新增',impact:'订阅方需要识别新增事件载荷字段。',work:'通知订阅方更新消费逻辑'},
+      {item:'事件载荷变更：扩展变更前后值',value:'仅变更后 → 变更前 + 变更后',type:'修改',impact:'已有消费者可继续读取原字段，新增字段向后兼容。',work:'确认事件样例和权限'}
+    ];
+  }
+  function mockImpact(model) {
+    const volume=modelDataVolume(model)||({entity:'128,000',relation:'96,000',event:'24,000'})[model.type]||'待确认';
+    if(model.type==='entity') return [
+      {type:'实体',kind:'element',name:'产品目录',scope:'通过客户购买产品关系关联当前实体，关联查询受本次变更影响'},
+      {type:'关系',kind:'element',name:'客户购买产品',scope:'客户主体与产品目录的关联模型',work:'核对新旧版本映射字段',owner:'数据工程组',risk:'中'},
+      {type:'事件',kind:'element',name:'客户等级变更事件',scope:'订阅客户属性变化的消息流程',work:'确认新增枚举值是否触发通知',owner:'业务规则组',risk:'高'},
+      {type:'数据',kind:'scope',name:model.name+'业务数据',scope:'当前版本按实体映射承载，发布后需重建索引并核对同步结果。',work:'核对同步批次的写入、失败和回溯记录',owner:'数据工程组',risk:'中',volume},
+      {type:'Action',kind:'capability',name:'客户等级变更通知',scope:'使用客户等级作为执行条件',work:'更新执行条件样例并回归测试',owner:'客户运营组',risk:'高'},
+      {type:'流程',kind:'capability',name:'高风险客户处置流程',scope:'按客户等级分流处置任务',work:'确认 S 级客户的流程分支',owner:'风控运营组',risk:'中'},
+      {type:'智能体',kind:'capability',name:'客户经营分析助手',scope:'语义检索引用客户实体属性',work:'重建语义索引后验证问答',owner:'AI 应用组',risk:'低'},
+      {type:'看板',kind:'capability',name:'客户经营工作台',scope:'筛选器、指标卡或列表字段引用实体属性',work:'核对展示字段和筛选口径',owner:'业务分析组',risk:'低'}
+    ];
+    if(model.type==='relation') return [
+      {type:'实体',kind:'element',name:'产品目录',scope:'当前关系的客体实体，关联查询受关系属性及映射变更影响'},
+      {type:'关系',kind:'element',name:'客户购买产品（正向）／产品被客户购买（反向）',scope:'同一关系的两个方向，共用关系标识，按一个关系对象统计'},
+      {type:'实体',kind:'element',name:'客户主体',scope:'关系两端实体引用当前关系的主键和属性',work:'核对端点主键和唯一性',owner:'本体管理员',risk:'高'},
+      {type:'数据',kind:'scope',name:model.name+'关系数据',scope:'端点或映射变化后需重建关系实例并校验数量。',work:'重跑映射并检查数据量',owner:'数据工程组',risk:'中',volume},
+      {type:'数据映射',kind:'capability',name:'关系映射流程',scope:'按当前版本重建关系实例表',work:'检查端点主键和转换规则',owner:'数据工程组',risk:'中'},
+      {type:'事件',kind:'element',name:'关系变更事件',scope:'端点变化可能影响事件载荷',work:'确认下游事件消费字段',owner:'业务规则组',risk:'中'},
+      {type:'智能体',kind:'capability',name:'关联分析能力',scope:'图谱路径与语义检索结果变化',work:'验证典型关联问答',owner:'AI 应用组',risk:'低'}
+    ];
+    return [
+      {type:'Action',kind:'capability',name:'事件触发动作',scope:'按事件载荷触发通知或写入',work:'确认新字段与执行条件',owner:'业务规则组',risk:'中'},
+      {type:'流程',kind:'capability',name:'事件驱动流程',scope:'流程节点使用事件作为入口',work:'回归事件到流程的启动链路',owner:'流程管理员',risk:'中'},
+      {type:'数据',kind:'scope',name:model.name+'事实数据',scope:'载荷变化会影响新批次事件数据的消费兼容性。',work:'核对新批次数据字段和样例',owner:'数据工程组',risk:'中',volume},
+      {type:'订阅用户',kind:'capability',name:'已授权用户',scope:'通知和业务看板可能展示新字段',work:'发布变更说明给订阅方',owner:'空间管理员',risk:'低'}
+    ];
+  }
+  function diffRows(model) {
+    const rows=actualDefinitionRows(model);
+    if(!rows.length) rows.push({item:'模型定义变更：重复发布确认',value:'当前版本与待发布版本一致',type:'无差异',impact:'未发现结构差异，可作为版本快照发布。',work:'确认发布说明'});
+    return rows;
+  }
+  function actualImpact(model) {
+    const all=catalog(),rows=[];
+    if(model.type==='entity') {
+      const related=all.filter(m=>m.type==='relation'&&(m.sourceApi===model.api||m.targetApi===model.api));
+      related.forEach(r=>{const other=all.find(m=>m.type==='entity'&&m.api===(r.sourceApi===model.api?r.targetApi:r.sourceApi));if(other&&!rows.some(x=>x.objectId===other.id))rows.push({objectId:other.id,type:'实体',kind:'element',name:other.name,scope:'通过关系“'+r.name+'”关联当前实体，关联查询受本次变更影响'})});
+      all.filter(m=>m.type==='relation'&&(m.sourceApi===model.api||m.targetApi===model.api)).forEach(m=>rows.push({
+        type:'关系',kind:'element',name:m.name,scope:'目录中存在端点引用，关系模型会随本次实体版本一起核对。',
+        work:'核对关系端点与映射字段',owner:'本体管理员',risk:'中',source:'实际引用'
+      }));
+    }
+    if(model.type==='relation') {
+      const source=all.find(m=>m.api===(model.draft?.subject||model.definition?.subject||model.sourceApi)),target=all.find(m=>m.api===(model.draft?.object||model.definition?.object||model.targetApi));
+      all.filter(m=>m.type==='relation'&&m.id!==model.id&&((m.sourceApi===source?.api&&m.targetApi===target?.api)||(m.sourceApi===target?.api&&m.targetApi===source?.api))).forEach(m=>rows.push({type:'关系',kind:'element',name:m.name,scope:'与当前关系连接相同的两端实体，属于正向或反向关系。'}));
+      [source,target].filter(Boolean).forEach(m=>rows.push({
+        type:'实体',kind:'element',name:m.name,scope:'当前关系在目录中引用该实体作为端点。',
+        work:'核对主键、唯一性和关联数据',owner:'数据工程组',risk:'中',source:'实际引用'
+      }));
+    }
+    all.filter(m=>m.type==='event'&&JSON.stringify(m.definition||m.draft||'').includes(model.api)).forEach(m=>rows.push({
+      type:'事件',kind:'element',name:m.name,scope:'事件定义在目录中引用当前模型的属性或标识。',
+      work:'确认事件载荷字段和消费兼容性',owner:'业务规则组',risk:'中',source:'实际引用'
+    }));
+    return rows;
+  }
+  function impactRows(model) {
+    if(!needsNewFlow(model))return [];
+    const rows=actualImpact(model);
+    mockImpact(model).forEach(sample=>{if(!rows.some(row=>row.type===sample.type))rows.push({...sample,source:'示例'})});
+    const types=['实体','关系','事件','数据','Action','流程','智能体'];
+    return rows.filter(row=>types.includes(row.type)).map(row=>row.type==='数据'?{...row,name:model.name+' · 全部实例数据',scope:'受影响实例数据数量：'+(row.volume?row.volume+' 条':'待统计')+'；属性信息、源数据表或映射字段变更，全部实例数据纳入重新处理或验证范围。'}:row);
+  }
+  function publicationExample(model,scenario='structure') {
+    const relation=model.type==='relation',event=model.type==='event',key=relation?'attributes':'properties';
+    const names=relation?['合作等级','历史备注','有效期']:event?['事件等级','历史备注','发生时间']:['客户等级','历史备注','最近跟进时间'];
+    const table=relation?'customer_product_relation':event?'customer_event':'customer_master';
+    const before={name:model.name,api:model.api,tags:['业务模型'],tables:[table],fieldMappings:[{table,field:'grade',property:'grade'}],[key]:[{id:'grade',name:names[0],api:'grade',type:'枚举',rule:{values:['A','B','C']},desc:'业务等级'},{id:'legacy',name:names[1],api:'legacy_note',type:'字符串'}]};
+    if(relation){before.mode='junction';before.selectedTables=[table];before.bindings={[table]:{subjectColumn:'customer_id',objectColumn:'product_id'}}}
+    const after=JSON.parse(JSON.stringify(before));
+    if(scenario==='basic'){after.name=model.name+'（新版）';after.tags=['业务模型','重点运营']}
+    else if(scenario==='structure'){after[key][0].rule.values.unshift('S');after[key][0].desc='业务等级，S 为重点关注';after[key].splice(1,1,{id:'followup',name:names[2],api:'effective_time',type:'日期时间'})}
+    else if(scenario==='mapping'){after.tables=[table+'_v2'];after.fieldMappings=[{table:table+'_v2',field:'level_code',property:'grade'}];if(relation){after.selectedTables=after.tables;after.bindings={[table+'_v2']:{subjectColumn:'customer_code',objectColumn:'product_code'}}}}
+    return {...model,version:scenario==='first'?0:(model.version||3),definition:scenario==='first'?null:before,draft:after};
+  }
+  function releaseReview(models, exampleScenario, publishOptions={}) {
+    const originalModels=models,exampleMode=models.every(m=>MODEL_TYPES.includes(m.type)&&!m.definition&&!m.draft);
+    if(exampleMode)models=models.map(m=>publicationExample(m,exampleScenario||'structure'));
+    const changes=models.flatMap(m=>actualDefinitionRows(m).map(r=>({...r,modelName:m.name}))),flows=models.filter(needsNewFlow),impacts=[];
+    models.flatMap(impactRows).forEach(r=>{if(!impacts.some(x=>x.type===r.type&&x.name===r.name))impacts.push(r)});
+    const countImpact=type=>new Set(impacts.filter(r=>r.type===type).map(r=>r.objectId||r.name)).size;
+    const parseVolume=value=>{const text=String(value??'').replace(/[,，\s]/g,'').replace(/条$/,'');const match=text.match(/^(\d+(?:\.\d+)?)(k|m|万|亿)?$/i);if(!match)return null;return Math.round(Number(match[1])*({k:1000,m:1000000,'万':10000,'亿':100000000}[String(match[2]||'').toLowerCase()]||1))};
+    const volumes=impacts.filter(r=>r.type==='数据').map(r=>parseVolume(r.volume));
+    const dataCount=volumes.some(v=>v===null)?'待统计':volumes.reduce((sum,v)=>sum+v,0).toLocaleString('zh-CN');
+    const summaryHtml=[['变更项',changes.length],['受影响实体',countImpact('实体')],['受影响关系',countImpact('关系')],['受影响事件',countImpact('事件')],['受影响数据',dataCount]].map(([title,value])=>'<article><b>'+esc(value)+'</b><span>'+title+'</span></article>').join('');
+    const cards=models.map(m=>'<article class="op-release-model"><header><b>'+esc(m.name)+'</b><span>'+esc(label(m.type))+'</span><em>'+(m.version?'V'+m.version+' → V'+(m.version+1):'首次发布 · V1')+'</em></header><p>'+(!m.version?'首次发布，不生成新流程':needsNewFlow(m)?'涉及属性或映射变更，生成新流程':'不生成新流程')+'</p></article>').join('');
+    const table=changes.length?'<div class="op-release-scroll"><table><thead><tr><th>变更内容项</th><th>内容值</th></tr></thead><tbody>'+changes.map(r=>'<tr><td><b>'+esc(r.item)+'</b>'+(models.length>1?'<small>'+esc(r.modelName)+'</small>':'')+'</td><td>'+esc(r.value)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="op-release-note">'+(models.every(m=>!m.version)?'首次发布，不进行版本差异对比，不生成新流程。':'未发现本次发布范围内的变更，不生成新流程。')+'</p>';
+    const impactHtml=flows.length?'<section class="op-release-section"><h3>影响范围</h3><p class="op-release-note">展示受影响的关联实体、正反向关系、关系两端实体及引用该元素的事件、Action、流程和智能体。数据按当前元素全部实例统计，关联对象的数据不重复累计。</p><div class="op-release-scroll"><table><thead><tr><th>影响类型</th><th>影响对象</th></tr></thead><tbody>'+impacts.map(r=>'<tr><td>'+esc(r.type)+'</td><td><b>'+esc(r.name)+'</b>'+(r.type==='数据'?'<small>实例数据数量：'+esc(r.volume?r.volume+' 条':'待统计')+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div></section>':'';
+    const mask=modal('版本差异与影响',(exampleMode?'<label class="op-field">发布场景<select data-op-example><option value="structure">属性变更</option><option value="mapping">字段与属性映射变更</option></select></label>':'')+'<section class="op-release-summary">'+summaryHtml+'</section><div class="op-release-models">'+cards+'</div><section class="op-release-section"><h3>本次发布变更</h3><p class="op-release-note">名称、标签变更不生成新流程；后续发布新增、删除、编辑属性或调整源表、映射字段时生成新流程。</p>'+table+'</section>'+impactHtml+'<aside class="op-release-warning"><b>是否继续发布？</b><p>'+(flows.length?'本次发布将为 '+flows.length+' 个元素生成新流程，请确认变更内容及影响范围。':'本次发布不生成新流程。')+' 原发布版本保留，数据同步单独执行。</p></aside>','<label class="op-release-confirm"><input type="checkbox" data-op-release-confirm>已确认本次发布内容'+(flows.length?'与影响范围':'')+'</label><button class="btn" data-op-close>返回修改</button><button class="btn primary" data-op-release-continue disabled>继续发布</button>');
+    mask.querySelector('.op-dialog').classList.add('op-release-dialog');
+    const scenarioSelect=mask.querySelector('[data-op-example]');if(scenarioSelect){scenarioSelect.value=exampleScenario||'structure';scenarioSelect.onchange=()=>releaseReview(originalModels,scenarioSelect.value,publishOptions)}
+    const check=mask.querySelector('[data-op-release-confirm]'),button=mask.querySelector('[data-op-release-continue]');check.onchange=()=>button.disabled=!check.checked;button.onclick=()=>publish(models,{...publishOptions,releaseConfirmed:true});
+  }
   function chainHtml(rule) {
     if(!rule.required) return '<div class="op-chain"><span>提交发布</span><i>→</i><span>无需审批</span><i>→</i><span>构建并发布模型</span></div>';
     return '<div class="op-chain"><span>提交申请</span>'+rule.nodes.map((n,i)=>'<i>→</i><span><b>'+(i+1)+'. '+esc(n.source)+'</b><small>'+esc(n.members.join('、'))+' · '+(n.mode==='all'?'所有人通过':'任意一人通过')+'</small></span>').join('')+'<i>→</i><span>构建并发布模型</span></div>';
   }
   function publish(models, options={}) {
-    if(personal())return;
+    if(!options.releaseConfirmed)return releaseReview(models, undefined, options);
+    if(personal())return notice('个人项目暂不支持提交发布，请切换到企业、业务域或部门项目继续发布。');
+    models=models.map(m=>({...m,releaseChanges:actualDefinitionRows(m),generateNewFlow:needsNewFlow(m)}));
     models=models.map(m=>m.draft?Object.assign({},m,{name:m.draft.name,api:m.draft.api||m.api,desc:m.draft.desc,definition:m.draft}):m);
     if(models.some(m=>!canEdit(m)))return notice('请先向对象发布空间的空间管理员或本体管理员申请编辑权限。');
     if(models.some(m=>state().requests.some(r=>r.type==='publish'&&r.models.some(x=>x.id===m.id)&&['审批中','发布中'].includes(r.status))))return notice('所选对象已有审批或发布任务，请查看申请记录。');
@@ -160,7 +405,7 @@
     const mask=modal(models.length>1?'批量发布到空间':'发布'+label(models[0].type)+'到空间',groups.map((g,i)=>'<section data-op-group="'+i+'"><div class="op-names">'+g.models.map(m=>'<span>'+esc(m.name)+'</span>').join('')+'</div><label class="op-field">目标空间<select data-op-destination="'+i+'" '+(g.locked?'disabled':'')+'>'+g.options.map((t,n)=>'<option value="'+n+'">'+esc(t.path)+'</option>').join('')+'</select></label><p class="op-note">'+(g.locked?'更新发布保持原目标空间；共建发布不改变来源项目。':'仅列出允许当前项目发布的空间。')+'</p><div data-op-target-preview="'+i+'"></div></section>').join('')+'<p class="op-note">模型发布与数据同步独立执行；更新发布期间原版本继续可用。</p><label class="op-field">申请说明<textarea data-op-reason placeholder="填写发布或更新说明"></textarea></label>','<button class="btn" data-op-close>取消</button><button class="btn primary" data-op-submit>提交发布</button>');
     function preview(){groups.forEach((g,i)=>{g.target=g.options[Number(mask.querySelector('[data-op-destination="'+i+'"]').value)];g.rule=config(g.target.name);mask.querySelector('[data-op-target-preview="'+i+'"]').innerHTML=P.summary(g.target)+'<h3>本体管理审批链</h3>'+chainHtml(g.rule)});mask.querySelector('[data-op-submit]').textContent=groups.some(g=>g.rule.required)?'提交审批':'发布'}
     mask.querySelectorAll('[data-op-destination]').forEach(n=>n.onchange=preview);preview();
-    if(options.back){mask.querySelector('header small').textContent='步骤 2 / 2 · 发布设置';const back=document.createElement('button');back.className='btn';back.textContent='上一步';back.dataset.ogpBack='';back.onclick=options.back;mask.querySelector('footer').prepend(back);}
+    if(options.back){mask.querySelector('header small').textContent='发布设置';const back=document.createElement('button');back.className='btn';back.textContent='上一步';back.dataset.ogpBack='';back.onclick=options.back;mask.querySelector('footer').prepend(back);}
     mask.querySelector('[data-op-submit]').onclick=()=>{if(groups.some(g=>g.rule.required&&!g.rule.nodes.length))return notice('开启审批的目标空间必须配置审批节点。');const data=state();let ids=[];groups.forEach((g,i)=>{const r={id:'op-'+Date.now()+'-'+i,type:'publish',models:JSON.parse(JSON.stringify(g.models)),target:g.target,visibility:'public',reason:mask.querySelector('[data-op-reason]').value,rule:JSON.parse(JSON.stringify(g.rule)),node:0,votes:[],status:g.rule.required?'审批中':'发布中',project:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),applicant:currentApplicant(),created:new Date().toLocaleString('zh-CN'),started:g.rule.required?null:Date.now()};data.requests.push(r);ids.push(r.id)});save(data);showRequest(ids[0],{readOnly:true});notice('发布已提交，可在“我提交的”中查看需要审批的发布记录。')};
   }
   function capabilityModel(card,type){type=P.type(type);const found=state().models.find(m=>m.api===(card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim())&&m.ownerProject===project());const model=found||{id:modelId(type,card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim()||card.dataset.agentName),type,api:card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim()||'agent',name:card.dataset.agentName||card.querySelector('h3,header b')?.textContent.trim(),ownerProject:project(),projectName:document.getElementById('currentProjectName')?.textContent.trim()||project(),ownerPath:projectPath(),status:'草稿',version:0};return model;}
@@ -168,7 +413,7 @@
   function publishBuilder(builder) {
     const api=builder.api,existing=currentModel(params().get('entityId'))||catalog().find(m=>m.api===api&&m.ownerProject===project());
     const model=existing || {id:modelId('entity',params().get('entityId')||api),ownerProject:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),ownerPath:projectPath(),version:0};
-    publish([Object.assign({},model,{draft:null,type:'entity',api,entityKey:params().get('entityId')||api,name:builder.name,status:model.status||'草稿',definition:JSON.parse(JSON.stringify(builder))})]);
+    publish([Object.assign({},model,{type:'entity',api,entityKey:params().get('entityId')||api,name:builder.name,status:model.status||'草稿',definition:existing?.definition||null,draft:JSON.parse(JSON.stringify(builder))})]);
   }
   function saveDraft(builder) {
     if(personal())return;
@@ -197,7 +442,7 @@
     tick();const request=state().requests.find(r=>r.id===id);if(!request)return;
     const publishing=request.type==='publish',waiting=request.status==='审批中'&&!options.readOnly;
     let body='<div class="op-request-summary"><b>'+esc(request.models.map(m=>m.name).join('、'))+'</b><strong>'+esc(request.status)+'</strong><p>'+esc(request.created)+' · '+esc((request.target||request.models[0].target).path+' · 空间管理员 / 本体管理员')+'</p></div>';
-    if(publishing)body+=requestInfo(request)+chainHtml(request.rule);
+    if(publishing)body+=requestInfo(request)+chainHtml(request.rule)+'<p class="op-note">'+request.models.map(m=>esc(m.name)+'：'+(m.generateNewFlow?'本次发布生成新流程':'本次发布不生成新流程')).join('<br>')+'</p>';
     else body+=requestInfo(request)+'<p class="op-note">审批人可调整本次授予的操作类型。调整不撤销项目已有权限；已具有可见/引用权时，再授予可见/引用不会改变现有权限。</p>'+request.models.map(m=>'<div class="osp-application-row"><span>'+esc(m.name)+'<small>申请：'+permissionLabel(request.permissions?.[m.id]||'edit')+'</small></span>'+(waiting?P.choices(m,request.approvedPermissions?.[m.id]||request.permissions?.[m.id]||'edit','data-op-approved-permission'):'<b>'+permissionLabel(request.approvedPermissions?.[m.id]||request.permissions?.[m.id]||'edit')+'</b>')+'</div>').join('');
     if(waiting){const node=request.rule.nodes[request.node];body+='<section class="op-review"><h3>当前审批节点 '+(request.node+1)+' · '+esc(node.source)+'</h3><p>'+(node.mode==='all'?'全部审批人通过后进入下一节点':'任意一位审批人通过后进入下一节点')+'</p><label>审批身份（原型演示）<select data-op-voter>'+node.members.filter(m=>!request.votes.includes(m)).map(m=>'<option>'+esc(m)+'</option>').join('')+'</select></label><label class="op-field">审批意见<textarea data-op-opinion placeholder="驳回时请填写原因"></textarea></label></section>';}
     if(request.status==='发布中'||request.status==='已发布'){
