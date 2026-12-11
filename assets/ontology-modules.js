@@ -344,3 +344,12 @@ if(initialParams.get('roadmap')==='ontology-mcp'){setTimeout(function(){var onto
 if(initialParams.get('roadmap')==='knowledge-mcp'){setTimeout(function(){var knowledgeMore=document.getElementById('kbMoreBtn');if(knowledgeMore)knowledgeMore.scrollIntoView({behavior:'smooth',block:'center'})},120)}
 if(initialParams.get('roadmap')==='ontology-project-build'){var projectPop=document.getElementById('projectPop'),buildNote=document.createElement('section');buildNote.className='ontology-project-roadmap-note';buildNote.innerHTML='<span>10 月上线</span><div><b>本体项目构建</b><p>通过顶部项目切换器选择项目，本体对象、关系、事件、Action、规则和知识库均按项目范围构建与管理。</p></div><button type="button" aria-label="关闭说明">×</button>';modulePage.prepend(buildNote);projectTrigger.classList.add('roadmap-target-highlight');if(projectPop)projectPop.classList.add('open');projectTrigger.classList.add('open');buildNote.querySelector('button').onclick=function(){buildNote.remove();projectTrigger.classList.remove('roadmap-target-highlight','open');if(projectPop)projectPop.classList.remove('open');try{var cleanBuildUrl=new URL(location.href);cleanBuildUrl.searchParams.delete('roadmap');history.replaceState(null,'',cleanBuildUrl)}catch(err){}}}
 })();
+
+// Shared user menu: user-level and enterprise-level key management.
+(function () {
+  if (document.querySelector('script[data-key-scope-loader]')) return;
+  var script = document.createElement('script');
+  script.dataset.keyScopeLoader = 'true';
+  script.src = new URL('key-scope-management.js', document.currentScript.src).href;
+  document.body.appendChild(script);
+})();

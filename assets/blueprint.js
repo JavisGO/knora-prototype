@@ -7075,3 +7075,12 @@
   bindUnifiedSidebarCollapse();
   bindApprovalNotifications();
 })();
+
+// Shared user menu: user-level and enterprise-level key management.
+(function () {
+  if (document.querySelector('script[data-key-scope-loader]')) return;
+  var script = document.createElement('script');
+  script.dataset.keyScopeLoader = 'true';
+  script.src = new URL('key-scope-management.js', document.currentScript.src).href;
+  document.body.appendChild(script);
+})();
