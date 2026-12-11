@@ -1,0 +1,36 @@
+.key-scope-dialog { width: min(1160px, calc(100vw - 64px)); max-height: calc(100vh - 64px); padding: 0; border: 0; border-radius: 16px; color: #142044; background: #fff; box-shadow: 0 24px 80px #17244033; font: 14px/1.5 "Microsoft YaHei", sans-serif; }
+.key-scope-dialog::backdrop { background: #17213d70; }
+.key-scope-dialog * { box-sizing: border-box; }
+.key-scope-dialog button { cursor: pointer; font: inherit; }
+.key-scope-dialog > header { display: flex; align-items: center; justify-content: space-between; padding: 24px 28px 18px; }
+.key-scope-dialog h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.key-scope-dialog > header button { border: 0; background: transparent; color: #8992a7; font-size: 28px; line-height: 1; }
+.key-scope-tabs { display: flex; gap: 28px; margin: 0 28px; border-bottom: 1px solid #e9edf4; }
+.key-scope-tabs button { padding: 12px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: #536078; }
+.key-scope-tabs button[aria-selected="true"] { color: #0755ff; border-bottom-color: #0755ff; }
+#keyScopePanel { min-height: 370px; padding: 22px 28px 28px; }
+.key-scope-note { display: flex; gap: 10px; align-items: center; padding: 14px 18px; border-radius: 8px; background: #edf4ff; color: #245fc5; }
+.key-scope-note p { margin: 0; }
+.key-scope-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 25px 0 18px; }
+.key-scope-toolbar h3 { margin: 0 0 5px; font-size: 16px; }
+.key-scope-toolbar p { margin: 0; font-size: 13px; color: #8891a5; }
+.key-scope-primary { border: 0; border-radius: 20px; padding: 8px 18px; background: #0755ff; color: white; }
+.key-scope-table { overflow-x: auto; }
+.key-scope-table table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
+.key-scope-table th { padding: 13px 16px; font-weight: 500; background: #f7f9fc; }
+.key-scope-table td { padding: 20px 16px; border-bottom: 1px solid #edf0f5; }
+.key-scope-table code { color: #657087; font: 13px Consolas, monospace; }
+.key-scope-table button { border: 0; background: none; color: #0755ff; padding: 0 12px 0 0; }
+.key-scope-table .key-scope-danger { color: #f04452; }
+.key-scope-count { margin-top: 20px; text-align: right; color: #8891a5; font-size: 13px; }
+.key-scope-dialog button:focus-visible { outline: 2px solid #0755ff; outline-offset: 3px; }
+.key-scope-filters { display: flex; gap: 20px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+.key-scope-filters input, .key-scope-filters select { width: 170px; border: 1px solid #dfe4ed; padding: 7px 12px; border-radius: 20px; color: #657087; background: white; font: inherit; }
+.key-scope-filters button { border: 1px solid #dfe4ed; border-radius: 20px; padding: 6px 20px; color: #536078; background: white; }
+.key-scope-profile-menu { position: fixed; bottom: 80px; left: 20px; z-index: 10010; width: 252px; padding: 16px; background: white; border: 1px solid #e8edf5; border-radius: 12px; box-shadow: 0 8px 32px #17244022; color: #142044; }
+.key-scope-profile-menu > b { display: block; padding: 0 8px 10px; font-size: 13px; color: #8891a5; }
+.key-scope-profile-menu a, .key-scope-profile-menu button { display: flex; align-items: center; gap: 10px; padding: 10px 8px; width: 100%; border: 0; border-radius: 6px; background: white; text-align: left; color: #142044; font: inherit; cursor: pointer; text-decoration: none; }
+.key-scope-profile-menu a:hover, .key-scope-profile-menu button:hover { background: #edf4ff; }
+.key-scope-profile-menu small { display: block; font-size: 11px; color: #8891a5; margin-top: 4px; }
+.key-scope-profile-menu em { margin-left: auto; font-style: normal; }
+.key-scope-profile-menu i { color: #0755ff; font-style: normal; }
