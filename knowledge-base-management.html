@@ -81,6 +81,11 @@ button {
   background: #f1f6ff;
   color: var(--blue);
 }
+.icon-btn.active {
+  border-color: #cfe0fb;
+  background: #f1f6ff;
+  color: var(--blue);
+}
 .logo {
   width: 34px;
   height: 34px;
@@ -926,6 +931,10 @@ button {
 .switch.on {
   background: var(--blue);
 }
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
 .switch:after {
   content: "";
   position: absolute;
@@ -1034,6 +1043,172 @@ button {
 .doc-menu button:hover {
   background: #eef5ff;
   color: var(--blue);
+}
+.kb-more-wrap {
+  position: relative;
+  display: flex;
+}
+.kb-more-menu {
+  position: absolute;
+  z-index: 30;
+  top: 41px;
+  right: 0;
+  width: 168px;
+  display: none;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 30px #25375425;
+}
+.kb-more-menu.open {
+  display: grid;
+}
+.kb-more-menu button {
+  height: 33px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  color: #59677c;
+  font-size: 10px;
+}
+.kb-more-menu button:hover {
+  background: #eef5ff;
+  color: var(--blue);
+}
+.page-head .kb-more-wrap {
+  align-self: flex-start;
+  margin-left: 4px;
+}
+.kb-more-menu {
+  width: 198px;
+  gap: 2px;
+}
+.kb-more-menu .mcp-menu-item {
+  height: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #6853d7, #436be8);
+  color: #fff;
+  box-shadow: 0 5px 12px #5a59d42c;
+}
+.kb-more-menu .mcp-menu-item:hover {
+  background: linear-gradient(135deg, #5b48cb, #3461dd);
+  color: #fff;
+}
+.kb-more-menu .mcp-menu-item > span {
+  grid-row: 1 / 3;
+  font-size: 12px;
+}
+.kb-more-menu .mcp-menu-item > em {
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: #ffffff26;
+  font-size: 7px;
+  font-style: normal;
+  text-align: right;
+  white-space: nowrap;
+}
+.icon-btn.roadmap-target-highlight {
+  animation: mcpPulse 1.4s ease-in-out 3;
+  outline: 3px solid #ffbd3f;
+  outline-offset: 3px;
+}
+.wiki-mcp-modal {
+  width: min(840px, 94vw);
+}
+.wiki-mcp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px;
+  border: 1px solid #dce8fb;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f7fbff, #f2f8ff);
+}
+.wiki-mcp-hero h3 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.wiki-mcp-hero p {
+  margin: 0;
+  color: #65728a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.wiki-mcp-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: #e8f7f0;
+  color: #148764;
+  font-size: 9px;
+  font-weight: 700;
+}
+.wiki-mcp-status.off {
+  background: #fff3e5;
+  color: #c26524;
+}
+.wiki-mcp-config {
+  margin-top: 15px;
+}
+.wiki-mcp-section {
+  margin-top: 17px;
+}
+.wiki-mcp-section h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.wiki-mcp-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.wiki-mcp-tool {
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.wiki-mcp-tool header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wiki-mcp-tool b {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+.wiki-mcp-tool small {
+  color: #7b869a;
+  font-size: 9px;
+}
+.wiki-mcp-tool p {
+  margin: 7px 0 0;
+  color: #65728a;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.wiki-mcp-config-code {
+  min-height: 138px;
+  margin: 0;
+  padding: 11px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #40526c;
+  font: 10px/1.65 Consolas, monospace;
+  white-space: pre;
 }
 .doc-menu button:disabled {
   color: #b9c0ca;
@@ -1651,8 +1826,9 @@ button {
   <script src="assets/prototype-back-entry.js" defer></script>
 <link rel="stylesheet" href="assets/custom-home.css?v=20261111b">
 <link rel="stylesheet" href="assets/archive-prototype.css?v=20261104">
-<link rel="stylesheet" href="assets/ontology-publication.css?v=20261114"><link rel="stylesheet" href="assets/attribute-rules.css?v=20261202"><script src="assets/attribute-rules.js?v=20261202"></script><link rel="stylesheet" href="assets/ontology-space-policy.css?v=20261204"><script src="assets/ontology-space-policy.js?v=20261204"></script></head>
+<link rel="stylesheet" href="assets/ontology-publication.css?v=20261210-release-review-v6"><link rel="stylesheet" href="assets/attribute-rules.css?v=20261202"><script src="assets/attribute-rules.js?v=20261202"></script><link rel="stylesheet" href="assets/ontology-space-policy.css?v=20261204"><script src="assets/ontology-space-policy.js?v=20261204"></script></head>
 <body>
+<svg width="0" height="0" style="position:absolute"><symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></symbol></svg>
   <a class="prototype-back-entry" href="index.html" aria-label="返回原型入口" title="返回原型入口"><span>入口</span></a>
 <svg width="0" height="0" style="position:absolute"><symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5zM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></symbol><symbol id="folder" viewBox="0 0 24 24"><path d="M3 6.5h7l2 2h9v10.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="project" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></symbol><symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></symbol><symbol id="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol><symbol id="chev" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol><symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.1M8.7 13.3l6.6 4.1"/></symbol><symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"/></symbol><symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol><symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></symbol><symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a4 4 0 0 1 0 8M18 14a5 5 0 0 1 4 5v2"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol></svg>
 <div class="app"><header class="topbar"><button class="icon-btn" title="应用中心"><svg class="ico"><use href="#grid"/></svg></button><div class="brand"><span class="logo">K</span><strong>知识库</strong></div><div class="project-switch"><button class="project-trigger" id="projectTrigger"><svg class="ico"><use href="#project"/></svg><span><b id="currentProjectName">陈宇的个人项目</b><small class="project-breadcrumb" id="currentProjectPath">个人空间 / 陈宇的个人项目</small></span><i class="project-kind" id="currentProjectKind">个人默认项目</i><svg class="ico"><use href="#chev"/></svg></button><div class="project-pop" id="projectPop"><div class="project-left"><div class="project-list-head"><b>切换项目</b><span>全部项目平铺展示</span></div><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="projectSearch" placeholder="检索项目名称或资源路径"></div><div class="project-tree flat-project-list" id="projectTree">
@@ -1697,12 +1873,21 @@ button {
   <button class="ontology-module" data-module="ui"><i>12</i><span>用户界面</span></button>
  </div>
 </aside>
-<main class="main"><section class="page active" id="listPage"><div class="page-head"><div><h1>知识库</h1><p id="projectScopeText">当前位于个人默认项目，知识库仅您本人可使用，也可发起共享至公共空间。</p></div></div><div class="list-controls"><div class="tabs"><button class="tab active">全部</button><button class="tab">文档知识库</button><button class="tab">专业文档知识库</button><button class="tab">数据知识库</button></div><div class="toolbar"><select class="select"><option>全部标签</option><option>客户运营</option><option>市场研究</option><option>产品规范</option></select><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="kbSearch" placeholder="检索当前项目知识库"></div><button class="btn">API</button><button class="btn">全选</button></div></div><div class="kb-grid" id="kbGrid"></div><div class="pager"><span>共 <b id="pagerCount">6</b> 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">›</button><select class="select"><option>20 条/页</option></select></div></section>
+<main class="main"><section class="page active" id="listPage"><div class="page-head"><div><h1>知识库</h1><p id="projectScopeText">当前位于个人默认项目，知识库仅您本人可使用，也可发起共享至公共空间。</p></div><div class="spacer"></div><div class="kb-more-wrap"><button class="icon-btn" id="kbMoreBtn" title="更多" aria-label="展开更多操作"><svg class="ico"><use href="#more"/></svg></button><div class="kb-more-menu" id="kbMoreMenu"><button id="knowledgeMcpItem" class="mcp-menu-item"><span>◇ 知识库MCP服务</span><em>规划中 · 11 月</em></button><button id="openWikiMcpItem">WIKI MCP服务</button><button id="apiItem">API</button></div></div></div><div class="list-controls"><div class="tabs"><button class="tab active">全部</button><button class="tab">文档知识库</button><button class="tab">专业文档知识库</button><button class="tab">数据知识库</button></div><div class="toolbar"><select class="select"><option>全部标签</option><option>客户运营</option><option>市场研究</option><option>产品规范</option></select><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="kbSearch" placeholder="检索当前项目知识库"></div><button class="btn">全选</button></div></div><div class="kb-grid" id="kbGrid"></div><div class="pager"><span>共 <b id="pagerCount">6</b> 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">›</button><select class="select"><option>20 条/页</option></select></div></section>
 <section class="page" id="detailPage"><div class="page-head"><button class="icon-btn" id="backList"><svg class="ico"><use href="#arrow"/></svg></button><div><h1 id="detailTitle">客户运营方法库</h1><p id="detailDesc">聚合客户运营规范、案例和调研资料，用于本体构建与智能体检索。</p></div><span class="chip personal" id="detailProjectChip">个人项目</span><div class="spacer"></div><button class="btn kb-share-current"><svg class="ico"><use href="#share"/></svg>分享至公共空间</button><button class="btn kb-auth-current"><svg class="ico"><use href="#users"/></svg>授权</button><button class="btn">设置</button><button class="btn danger">删除</button></div><div style="display:grid;grid-template-columns:270px 1fr;gap:14px"><aside class="kb-card" style="min-height:620px"><span class="kb-symbol"><svg class="ico" style="width:27px;height:27px"><use href="#book"/></svg></span><h3 id="detailSideTitle">客户运营方法库</h3><p id="detailSideDesc">客户运营规范、案例和调研资料</p><div class="metrics" style="display:grid;grid-template-columns:1fr 1fr"><span><b id="detailDocCount">5</b><br>文档</span><span><b id="detailChunks">168</b><br>分片</span><span><b>1</b><br>关联本体</span><span><b>2</b><br>关联智能体</span></div><dl class="info-grid" style="margin-top:16px"><dt>所属项目</dt><dd id="detailProject">陈宇的个人项目</dd><dt>创建者</dt><dd>陈宇</dd><dt>向量模型</dt><dd>bce_embedding</dd><dt>分片策略</dt><dd>智能分片 · 500 字</dd><dt>更新时间</dt><dd>2026-09-13 18:20</dd></dl><div class="project-note" style="margin-top:auto">知识库文档完成分片与向量化后，可在本体流程或智能体中作为知识资源使用。</div></aside><div style="min-width:0"><div class="note" id="resourceScopeNote">个人项目可从您有权限的全部文档中选择资源，也可直接上传文件。</div><div class="bulk-toolbar"><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input placeholder="检索知识库文档"></div><select class="select"><option>全部状态</option><option>处理中</option><option>成功</option></select><div class="spacer"></div><button class="btn primary" id="openImport"><svg class="ico"><use href="#plus"/></svg>导入文档</button><button class="btn" disabled>批量删除</button><button class="btn" disabled>批量重新入库</button><button class="btn" disabled>批量取消入库</button><button class="btn" disabled>批量打标</button></div><div style="border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden"><table style="width:100%;border-collapse:collapse;min-width:1110px"><thead><tr style="height:40px;background:#fafbfd;color:#8490a4;font-size:9px;text-align:left"><th style="padding:0 12px;width:38px"><input type="checkbox" aria-label="全选文档"></th><th>名称</th><th>字符数</th><th>分片数量</th><th>来源</th><th>上传时间</th><th>标签</th><th>状态</th><th style="min-width:150px">操作</th></tr></thead><tbody id="detailDocs"></tbody></table><div class="pager" style="padding:0 12px 12px"><span id="detailDocSummary">共 5 条</span><button class="page-btn active">1</button><select class="select"><option>20 条/页</option></select></div></div></div></div></section></main></div>
 <div class="backdrop" id="createModal"><div class="modal"><div class="modal-head"><div><h2>创建文档知识库</h2><p id="createProjectHint">创建在“陈宇的个人项目”中</p></div><button class="close">×</button></div><div class="modal-body"><div class="form-grid"><div class="field"><label><span class="req">*</span> 知识库名称</label><input class="input" id="createName" style="width:100%" placeholder="请输入知识库名称"></div><div class="field"><label>知识库类型</label><select class="input" style="width:100%"><option>文档知识库</option><option>专业文档知识库</option></select></div></div><div class="field"><label>知识库描述</label><textarea class="textarea" placeholder="说明知识库的内容与用途"></textarea></div><div class="form-grid"><div class="field"><label>向量模型</label><select class="input" style="width:100%"><option>bce_embedding</option><option>text2vec-large-chinese</option></select></div><div class="field"><label>默认分片策略</label><select class="input" style="width:100%"><option>智能分片</option><option>自定义规则</option></select></div></div><div class="note" id="createPrivacyNote"><b>个人项目知识库：</b>创建后默认仅本人使用。</div></div><div class="modal-foot"><button class="btn close">取消</button><span class="spacer"></span><button class="btn primary" id="confirmCreate">创建并进入</button></div></div></div>
 <div class="backdrop" id="importModal"><div class="modal wide"><div class="modal-head"><div><h2>导入知识库文档</h2><p id="importProjectHint">陈宇的个人项目 · 客户运营方法库</p></div><button class="close">×</button></div><div class="modal-body"><div class="modal-tabs"><button class="modal-tab active" data-import-tab="center">从文档中心选择</button><button class="modal-tab" id="uploadTab" data-import-tab="upload">直接上传</button><span class="spacer"></span><button class="btn" id="goDocumentCenter">前往文档中心申请资源 ↗</button></div><div id="centerPane"><div class="note" id="importRule" style="margin-top:13px"><b>个人默认项目：</b>可选择个人空间及您有权限的公共空间文档；已解析与未解析文档均可纳入，导入后按下方参数处理。</div><div class="picker"><div class="picker-left"><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="sourceSearch" placeholder="检索空间或目录"></div><div class="source-tree" id="sourceTree"></div></div><div class="picker-right"><div class="resource-head"><div><b id="resourceTitle">个人空间</b><small id="resourceSubtitle" style="display:block;color:#909bab;font-size:8px">我的文档</small></div><select class="select" id="resourceSpaceFilter" aria-label="按空间筛选"><option value="all">全部空间</option><option value="个人空间">个人空间</option><option value="客户运营部">客户运营部</option><option value="华东渠道组">华东渠道组</option><option value="质量管理部">质量管理部</option><option value="创新业务空间">创新业务空间</option></select><select class="select" id="resourceTagFilter" aria-label="按标签筛选"><option value="all">全部标签</option><option value="客户运营">客户运营</option><option value="渠道管理">渠道管理</option><option value="质量管理">质量管理</option><option value="智能营销">智能营销</option><option value="综合文档">综合文档</option></select><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="resourceSearch" placeholder="检索可用文档"></div></div><div class="resource-list" id="resourceList"></div><div class="selected-bar"><span>已选择 <b id="selectedResourceCount" style="color:var(--blue)">0</b> 个文档</span><span class="spacer"></span><button class="mini" id="clearResources">清空选择</button></div></div></div></div><div class="upload-pane" id="uploadPane"><div class="note" style="margin-bottom:12px"><b>仅个人默认项目支持直接上传。</b>上传成功后，原始文件将自动保存至文档中心的个人空间，并同时纳入当前知识库。</div><div class="dropzone"><span class="big"><svg class="ico" style="width:27px;height:27px"><use href="#upload"/></svg></span><b>将文件拖放到此处，或点击选择文件</b><p>支持 PDF、DOC、DOCX、PPT、PPTX、XLS、XLSX、TXT、图片等格式<br>单个文件不超过 200 MB</p><button class="btn primary" id="pickUpload">选择本地文件</button></div></div><div class="param-card"><div class="param-head"><h3>此批文档配置</h3><small>对本次选中或上传的全部文档生效</small></div><div class="config-list"><div class="config-row"><label><span class="req">*</span> 处理方式</label><div class="process-mode-grid"><label class="process-mode-card"><input type="radio" name="processMode"><span><b>自动处理</b><small>使用智能分片模型，最大程度保留语义信息</small></span></label><label class="process-mode-card active"><input type="radio" name="processMode" checked><span><b>自定义规则</b><small>根据自定义参数进行文本分片</small></span></label></div></div><div class="config-row"><label>理想分块长度</label><div><div class="stepper"><button type="button">−</button><span>500</span><button type="button">＋</button></div><div class="config-help">用于控制每个文本分片的目标字符数</div></div></div><div class="config-row"><label>重叠长度</label><div><div class="stepper"><button type="button">−</button><span>50</span><button type="button">＋</button></div><div class="config-help">相邻分片之间保留的重复字符数</div></div></div><div class="config-row"><label>自定义分隔符</label><input class="input" placeholder="请输入自定义分隔符，例如：###" style="width:100%"></div><div class="config-row"><label>智能文本解析 <span title="识别文档结构并优化文本内容">ⓘ</span></label><div class="doc-toggle-state"><button type="button" class="switch on" aria-label="智能文本解析已开启"></button><span>开启</span></div></div></div></div></div><div class="modal-foot"><span style="color:#8c97aa;font-size:8px" id="importFootHint">从文档中心选择是默认导入方式</span><span class="spacer"></span><button class="btn close">取消</button><button class="btn primary" id="confirmImport">确认导入</button></div></div></div>
 <div class="backdrop" id="shareModal"><div class="modal wide"><div class="modal-head"><div><h2>分享知识库至公共空间</h2><p id="shareKbName">客户运营方法库</p></div><button class="close">×</button></div><div class="modal-body"><div class="note"><b>知识库作为空间资源共享。</b>审批通过后，空间管理员可将其分配给该空间下的其它项目使用；原知识库仍保留在当前项目。</div><div class="picker" style="min-height:280px"><div class="picker-left"><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input placeholder="检索目标组织空间"></div><div class="source-tree"><div class="source-row"><span>⌄</span><svg class="ico"><use href="#folder"/></svg>赛豆企业空间</div><div class="source-row l1"><span>⌄</span><svg class="ico"><use href="#folder"/></svg>市场营销域</div><div class="source-row l2 active share-target" data-target="客户运营部"><svg class="ico"><use href="#folder"/></svg>客户运营部</div><div class="source-row l2 share-target" data-target="华东渠道组"><svg class="ico"><use href="#folder"/></svg>华东渠道组</div><div class="source-row l1 share-target" data-target="创新业务空间"><svg class="ico"><use href="#folder"/></svg>创新业务空间</div></div></div><div class="picker-right"><h3 style="margin:0" id="shareTargetName">客户运营部</h3><p style="color:#8490a4;font-size:9px">您是该空间成员，可以发起知识库资源共享申请。</p><div class="project-note"><b>预计审批路径</b><div style="display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap"><span class="chip">陈宇 · 提交</span><span>→</span><span class="chip public">目标空间管理员审批</span><span>→</span><span class="chip">发布为空间资源</span></div></div><div class="field" style="margin-top:13px"><label>共享说明</label><textarea class="textarea">用于公共项目的知识检索、本体构建与智能体能力配置。</textarea></div></div></div></div><div class="modal-foot"><button class="btn close">取消</button><span class="spacer"></span><button class="btn primary" id="submitShare">提交共享申请</button></div></div></div>
 <div class="backdrop" id="authModal"><div class="modal"><div class="modal-head"><div><h2>知识库授权</h2><p id="authKbName">客户运营方法库</p></div><button class="close">×</button></div><div class="modal-body"><div class="note" id="authRule"><b>支持用户与用户组授权。</b>个人项目知识库授权后可在被授权用户的个人默认项目中使用；公共项目知识库可直接授权给指定用户或用户组，不改变知识库所属项目。</div><div class="field" style="margin-top:13px"><label>选择用户或用户组</label><div class="searchbox" style="margin-bottom:8px"><svg class="ico"><use href="#search"/></svg><input placeholder="检索用户、用户组或所属组织"></div><div class="resource-list"><label class="resource-row" style="grid-template-columns:28px 1fr 82px"><input type="checkbox"><span><b>赵敏</b><small>客户运营部</small></span><span class="chip">用户</span></label><label class="resource-row" style="grid-template-columns:28px 1fr 82px"><input type="checkbox"><span><b>李明</b><small>客户运营部</small></span><span class="chip">用户</span></label><label class="resource-row" style="grid-template-columns:28px 1fr 82px"><input type="checkbox"><span><b>王晨</b><small>华东渠道组</small></span><span class="chip">用户</span></label><label class="resource-row" style="grid-template-columns:28px 1fr 82px"><input type="checkbox"><span><b>客户体验项目组</b><small>18 名成员 · 客户运营部</small></span><span class="chip public">用户组</span></label><label class="resource-row" style="grid-template-columns:28px 1fr 82px"><input type="checkbox"><span><b>华东区域运营组</b><small>26 名成员 · 华东渠道组</small></span><span class="chip public">用户组</span></label></div></div><div class="field"><label>授权说明</label><textarea class="textarea">用于知识检索以及本体、智能体构建。</textarea></div></div><div class="modal-foot"><button class="btn close">取消</button><span class="spacer"></span><button class="btn primary" id="confirmAuth">确认授权</button></div></div></div>
+<div class="backdrop" id="wikiMcpModal"><div class="modal wide wiki-mcp-modal"><div class="modal-head"><div><h2 id="wikiMcpTitle">WIKI MCP服务</h2><p id="wikiMcpSubtitle">统一知识服务 · 覆盖全部知识库 Wiki</p></div><button class="close">×</button></div><div class="modal-body"><div class="wiki-mcp-hero"><div><span class="wiki-mcp-status" id="wikiMcpStatus">已启用</span><h3>统一 Wiki MCP 服务</h3><p>平台级只读服务，一次接入即可检索全部知识库 Wiki。服务仅暴露已发布词条，停用后所有客户端均不可调用。</p></div><span class="doc-toggle-state"><button type="button" class="switch on" id="wikiMcpSwitch" aria-label="启用 WIKI MCP 服务"></button><span id="wikiMcpSwitchText">开启</span></span></div><div class="wiki-mcp-config"><div class="form-grid"><div class="field"><label>服务名称</label><input class="input" value="WIKI MCP服务" readonly></div><div class="field"><label>服务标识</label><input class="input" value="wiki-mcp" readonly></div><div class="field" style="grid-column:1 / -1"><label>服务地址</label><input class="input" value="https://mcp.example.com/wiki" readonly></div><div class="field"><label>鉴权方式</label><input class="input" value="app-token · 平台下发" readonly></div><div class="field"><label>数据范围</label><input class="input" value="全部知识库 · 仅已发布词条" readonly></div><div class="field"><label>调用权限</label><input class="input" value="只读 · 禁止修改" readonly></div><div class="field"><label>同步策略</label><input class="input" value="词条发布后热更新" readonly></div></div></div><div class="wiki-mcp-section"><h3>工具能力</h3><div class="wiki-mcp-tools"><article class="wiki-mcp-tool"><header><b>wiki.search</b><small>检索</small></header><p>按关键词与语义检索有权限知识库中的已发布词条，返回名称、别名、分类和摘要。</p></article><article class="wiki-mcp-tool"><header><b>wiki.get</b><small>详情</small></header><p>按知识库与词条 ID 获取详情，包含正文、引用溯源与关系边。</p></article></div></div><div class="wiki-mcp-section"><h3>连接配置</h3><pre class="wiki-mcp-config-code" id="wikiMcpConfig">{
+  "mcpServers": {
+    "wiki-mcp": {
+      "url": "https://mcp.example.com/wiki",
+      "headers": { "app-token": "{API密钥}" },
+      "allowed-tools": ["wiki.search", "wiki.get"]
+    }
+  }
+}</pre><div style="display:flex;justify-content:flex-end;margin-top:9px"><button class="btn" id="copyWikiMcpConfig"><svg class="ico"><use href="#file"/></svg>复制连接配置</button></div></div></div><div class="modal-foot"><span id="wikiMcpFootHint">实际部署时服务地址与密钥由平台下发</span><span class="spacer"></span><button class="btn close">取消</button><button class="btn primary" id="wikiMcpAction">保存配置</button></div></div></div>
 <div class="backdrop" id="resourceRequestModal"><div class="modal wide"><div class="modal-head"><div><h2>从空间申请文档资源</h2><p id="requestProjectHint">当前项目可从所在空间及子空间批量申请</p></div><button class="close">×</button></div><div class="modal-body"><div class="note"><b>申请范围：</b>展示当前项目所在空间及其全部子空间文档。可跨目录多选，审批通过后自动加入当前项目的可用资源。</div><div class="request-layout" style="margin-top:13px"><div class="request-left"><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="requestTreeSearch" placeholder="检索空间或目录"></div><div class="source-tree request-tree" id="requestTree"></div></div><div class="request-right"><div class="resource-head"><div><b id="requestSpaceTitle">客户运营部</b><small id="requestSpacePath" style="display:block;color:#909bab;font-size:8px">当前项目所在空间</small></div><div class="searchbox"><svg class="ico"><use href="#search"/></svg><input id="requestSearch" placeholder="检索文档名称或标签"></div></div><div class="request-resource-list" id="requestResourceList"></div><div class="request-pager"><span id="requestSummary">共 0 条</span><span class="spacer"></span><button class="page-btn" id="requestPrev">‹</button><span id="requestPageButtons"></span><button class="page-btn" id="requestNext">›</button><select class="select" id="requestPageSize"><option value="4">4 条/页</option><option value="8">8 条/页</option></select></div><div class="selected-bar"><span>已选择 <b id="requestSelectedCount" style="color:var(--blue)">0</b> 份文档</span><span class="spacer"></span><button class="mini" id="clearRequestSelection">清空选择</button></div></div></div><div class="project-note"><b>审批链路</b><div class="approval-chain"><span class="approval-node done"><i class="approval-dot">1</i>陈宇·提交</span><span>→</span><span class="approval-node current"><i class="approval-dot">2</i><span id="requestApprover">所在空间管理员审批</span></span><span>→</span><span class="approval-node wait"><i class="approval-dot">3</i>资源加入项目</span><span>→</span><span class="approval-node wait"><i class="approval-dot">4</i>可导入知识库</span></div></div><div class="field" style="margin-top:13px"><label><span class="req">*</span> 申请说明</label><textarea class="textarea" id="requestReason">用于当前知识库的检索、本体构建与智能问答。</textarea></div></div><div class="modal-foot"><span style="color:#8c97aa;font-size:8px">同一批文档将作为一个申请单提交</span><span class="spacer"></span><button class="btn close">取消</button><button class="btn primary" id="submitResourceRequest">提交申请</button></div></div></div>
 <div class="backdrop" id="requestResultModal"><div class="modal"><div class="modal-head"><div><h2>资源申请已提交</h2><p id="requestResultNo">申请单号：RA-20260918-001</p></div><button class="close">×</button></div><div class="modal-body"><div class="result-center"><div class="result-icon">✓</div><h3 id="requestResultTitle">已提交 0 份文档</h3><p>审批期间文档会以“待审批”状态展示在当前知识库中。</p></div><div class="project-note" style="margin-top:18px"><b>当前审批进度</b><div class="approval-chain"><span class="approval-node done"><i class="approval-dot">✓</i>陈宇·已提交</span><span>→</span><span class="approval-node current"><i class="approval-dot">2</i><span id="resultApprover">空间管理员·待审批</span></span><span>→</span><span class="approval-node wait"><i class="approval-dot">3</i>加入项目</span><span>→</span><span class="approval-node wait"><i class="approval-dot">4</i>导入知识库</span></div></div><div class="note" style="margin-top:13px" id="requestResultDocs"></div></div><div class="modal-foot"><span class="spacer"></span><button class="btn primary close">完成</button></div></div></div>
 <div class="toasts" id="toasts"></div>
@@ -1741,6 +1926,18 @@ id("projectTrigger").onclick=function(e){e.stopPropagation();id("projectPop").cl
 id("projectTree").onmouseover=function(e){var r=e.target.closest(".project");if(r)updateProjectInfo(r.dataset.project)};id("projectTree").onmouseleave=function(){updateProjectInfo(currentProject)};id("projectTree").onclick=function(e){var r=e.target.closest(".project");if(r)selectProject(r.dataset.project)};
 id("projectSearch").oninput=function(){var q=this.value.trim().toLowerCase();document.querySelectorAll("#projectTree .tree-row").forEach(function(r){r.style.display=!q||r.textContent.toLowerCase().indexOf(q)>-1?"flex":"none"})};
 document.addEventListener("click",function(e){if(!e.target.closest(".project-switch")){id("projectPop").classList.remove("open");id("projectTrigger").classList.remove("open")}});
+var wikiMcpEnabled=true;
+function setWikiMcpState(enabled){wikiMcpEnabled=enabled;id("wikiMcpSwitch").classList.toggle("on",enabled);id("wikiMcpSwitch").setAttribute("aria-label",enabled?"停用 WIKI MCP 服务":"启用 WIKI MCP 服务");id("wikiMcpSwitchText").textContent=enabled?"开启":"关闭";id("wikiMcpStatus").textContent=enabled?"已启用":"已停用";id("wikiMcpStatus").classList.toggle("off",!enabled)}
+function openWikiMcp(){id("wikiMcpTitle").textContent="WIKI MCP服务";id("wikiMcpSubtitle").textContent="统一知识服务 · 覆盖全部知识库 Wiki";id("wikiMcpAction").textContent="保存配置";id("wikiMcpFootHint").textContent="实际部署时服务地址与密钥由平台下发";setWikiMcpState(wikiMcpEnabled);id("wikiMcpModal").classList.add("open")}
+function closeKbMore(){id("kbMoreMenu").classList.remove("open");id("kbMoreBtn").classList.remove("active")}
+id("kbMoreBtn").onclick=function(e){e.stopPropagation();var menu=id("kbMoreMenu"),wasOpen=menu.classList.contains("open");menu.classList.toggle("open",!wasOpen);id("kbMoreBtn").classList.toggle("active",!wasOpen)};
+id("knowledgeMcpItem").onclick=function(){closeKbMore();if(window.KnoraKnowledgeMcpPublisher){window.KnoraKnowledgeMcpPublisher.open()}else{toast("知识库MCP服务","MCP对接配置加载中，请稍后再试。")}};
+id("openWikiMcpItem").onclick=function(){closeKbMore();openWikiMcp()};
+id("apiItem").onclick=function(){closeKbMore();toast("知识库 API","打开调用说明与密钥配置（原型示意）。")};
+id("wikiMcpSwitch").onclick=function(){if(!this.disabled)setWikiMcpState(!wikiMcpEnabled)};
+id("wikiMcpAction").onclick=function(){wikiMcpEnabled=id("wikiMcpSwitch").classList.contains("on");id("wikiMcpModal").classList.remove("open");toast("WIKI MCP服务配置已保存","服务当前为"+(wikiMcpEnabled?"已启用":"已停用")+"状态。")};
+id("copyWikiMcpConfig").onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(id("wikiMcpConfig").textContent).then(function(){toast("已复制连接配置")},function(){toast("复制失败","请手动选择文本复制")})};
+document.addEventListener("click",function(e){if(!e.target.closest(".kb-more-wrap"))closeKbMore()});
 id("kbSearch").oninput=renderGrid;id("kbGrid").onclick=function(e){var create=e.target.closest("[data-create]");if(create){id("createName").value="";open("createModal");return}var openBtn=e.target.closest(".open-kb"),share=e.target.closest(".share-kb"),auth=e.target.closest(".auth-kb");if(openBtn){var k=knowledgeBases[currentProject].find(function(x){return x.id===openBtn.dataset.kb});showDetail(k)}if(share){activeKb=knowledgeBases[currentProject].find(function(x){return x.id===share.dataset.kb});id("shareKbName").textContent=activeKb.name;open("shareModal")}if(auth){openAuthModal(knowledgeBases[currentProject].find(function(x){return x.id===auth.dataset.kb}))}};
 id("confirmCreate").onclick=function(){var name=id("createName").value.trim();if(!name){toast("请填写知识库名称","名称不能为空。");return}var k={id:"kb"+Date.now(),name:name,desc:"新建知识库，可继续导入文档并配置处理参数。",type:"文档知识库",docs:0,chunks:0,agents:0,tag:"未分类",updated:"2026-09-14 01:18",docNames:[]};knowledgeBases[currentProject].unshift(k);id("createModal").classList.remove("open");renderGrid();showDetail(k);toast("知识库已创建","现在可以从文档中心导入文档资源。")} ;
 id("backList").onclick=function(){id("detailPage").classList.remove("active");id("listPage").classList.add("active");renderGrid()};id("openImport").onclick=openImport;
@@ -1852,7 +2049,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="assets/faq-excel.js?v=20261021-branch15"></script>
 <script src="assets/faq-management.js?v=20261021-branch15"></script>
 <script src="assets/action-execution-history.js?v=20261022"></script>
-<script src="assets/ontology-publication.js?v=20261116-edit-approval-r2"></script><link rel="stylesheet" href="assets/business-graph-views.css"><script src="assets/business-graph-views.js"></script><script src="assets/ontology-modules.js?v=20261202-mcp-tabs"></script>
+<script src="assets/ontology-publication.js?v=20261210-release-review-v7"></script><link rel="stylesheet" href="assets/business-graph-views.css"><script src="assets/business-graph-views.js"></script><script src="assets/ontology-modules.js?v=20261210-kb-more"></script>
 <script src="assets/ontology-list-view.js?v=20261118"></script>
 <link rel="stylesheet" href="assets/ontology-facts.css?v=1">
 <script src="assets/ontology-facts.js?v=2"></script>
@@ -1864,9 +2061,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="assets/space-directory-picker.js?v=20261007a"></script>
 <link rel="stylesheet" href="assets/ontology-agent-application.css?v=20261021-agent-react">
 <script src="assets/ontology-agent-application.js?v=20261102-merge"></script>
-<link rel="stylesheet" href="assets/ontology-card-actions-v2.css?v=20261021e">
+<link rel="stylesheet" href="assets/ontology-card-actions-v2.css?v=20261211-history-release-log">
 <link rel="stylesheet" href="assets/agent-basic-edit.css?v=20261020c">
-<script src="assets/ontology-card-actions-v2.js?v=20261105-batch"></script>
+<script src="assets/ontology-card-actions-v2.js?v=20261211-history-release-log"></script>
 <link rel="stylesheet" href="assets/relation-config.css?v=20261121-reference-mapping-step4">
 <script src="assets/relation-config.js?v=20261121-reference-mapping-labels"></script>
 <link rel="stylesheet" href="assets/ontology-project-groups.css?v=20261021">
@@ -1906,7 +2103,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <link rel="stylesheet" href="assets/knowledge-mcp-publisher.css?v=20261109">
-<script src="assets/knowledge-mcp-guide-content.js?v=20261109"></script><script src="assets/knowledge-mcp-publisher.js?v=20261109"></script><link rel="stylesheet" href="assets/knowledge-retrieval-test.css?v=20261109"><script src="assets/knowledge-retrieval-test.js?v=20261109"></script>
+<script src="assets/knowledge-mcp-guide-content.js?v=20261109"></script><script src="assets/knowledge-mcp-publisher.js?v=20261109"></script><link rel="stylesheet" href="assets/knowledge-retrieval-test.css?v=20261109"><script src="assets/knowledge-retrieval-test.js?v=20261210-kb-more"></script>
 <link rel="stylesheet" href="assets/flow-evaluation-entry.css?v=20261102">
 <script src="assets/flow-evaluation-entry.js?v=20261102"></script>
 <link rel="stylesheet" href="assets/flow-batch-preparation.css?v=20261102">
@@ -1926,17 +2123,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <link rel="stylesheet" href="assets/action-execution-conditions.css">
 <script src="assets/action-execution-conditions.js"></script>
 <link rel="stylesheet" href="assets/custom-tool-address.css?v=20261202-tool-tab-restore">
-<script src="assets/custom-tool-address.js?v=20261202-tool-tab-restore"></script>
+<script src="assets/custom-tool-address.js?v=20261210-eval-scope"></script>
 <link rel="stylesheet" href="assets/agent-mcp-publish.css">
 <script src="assets/agent-mcp-publish.js"></script>
 <link rel="stylesheet" href="assets/ontology-mcp-guide.css">
 <script src="assets/ontology-mcp-guide-content.js"></script>
 <script src="assets/ontology-mcp-guide.js"></script>
-<link rel="stylesheet" href="assets/knowledge-retrieval-evaluation.css">
-<script src="assets/knowledge-retrieval-evaluation.js"></script>
-<link rel="stylesheet" href="assets/knowledge-wiki.css?v=20261209-wiki8">
-<script src="assets/knowledge-wiki.js?v=20261209-wiki8"></script>
+<link rel="stylesheet" href="assets/knowledge-retrieval-evaluation.css?v=20261210-eval-set4">
+<script src="assets/knowledge-retrieval-evaluation.js?v=20261210-eval-set5"></script>
+<link rel="stylesheet" href="assets/knowledge-wiki.css?v=20261210-wiki10">
+<script src="assets/knowledge-wiki.js?v=20261210-wiki10"></script>
+<link rel="stylesheet" href="assets/ontology-evaluation-manager.css?v=20261210-oe11">
+<script src="assets/ontology-evaluation-manager.js?v=20261210-oe13"></script>
 </body>
 </html>
-
 
