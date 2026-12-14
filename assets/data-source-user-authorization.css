@@ -40,3 +40,132 @@
 .dsa-list-table { overflow: auto; }
 .dsa-list-table table { min-width: 900px; }
 @media(max-width:900px) { .dsa-grid { grid-template-columns: 1fr; } }
+
+/* ===== 日常态：数据源卡片上的两档权限轻标识 ===== */
+.dsa-perm-tag { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 5px; margin-top: 5px; width: fit-content; flex-shrink: 0; }
+.dsa-perm-tag.manage { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.dsa-perm-tag.use { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+/* ===== 日常态：仅使用权限时置灰的「同步 ▸」与禁用按钮的 tooltip 载体 ===== */
+.ds-tip-wrap { display: inline-flex; }
+.st-sync-locked { padding: 9px 16px; border-radius: 8px; color: #94a3b8; white-space: nowrap; cursor: not-allowed; opacity: .55; font: inherit; border: 0; background: transparent; }
+.st-source-actions button:disabled { cursor: not-allowed; opacity: .5; }
+
+/* ===== 超管专属：进出合一按钮（.ds-manager-header 右上角，紧邻关闭按钮左侧） ===== */
+/* 关闭按钮的 margin-left:auto 会与切换按钮平分剩余空间，有切换按钮时改为固定间距，保证 right 坐标稳定 */
+.ds-manager-header:has(#btn-toggle-ds-manage) .ds-manager-close { margin-left: 0; }
+.ds-manager-header #btn-toggle-ds-manage { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; margin: 0 10px 0 auto; border: 1px solid #bcd2f7; border-radius: 8px; background: #fff; color: #176eff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ds-manager-header #btn-toggle-ds-manage i { font-style: normal; }
+.ds-manager-header #btn-toggle-ds-manage:hover { background: #f0f5ff; border-color: #8eb9fb; }
+.ds-manager-header #btn-toggle-ds-manage.active { border-color: #0655ff; background: #0655ff; color: #fff; box-shadow: 0 3px 10px #0655ff2e; }
+.ds-manager-header #btn-toggle-ds-manage.active:hover { background: #0546d6; border-color: #0546d6; }
+/* 管理态下标题行副标题提示 + 主体切换 */
+.ds-manager[data-dsa-admin] .ds-manager-body { display: none !important; }
+.ds-manager[data-dsa-market] .ds-connected-pane, .ds-manager[data-dsa-market] .st-source-detail { display: none !important; }
+.ds-manager[data-dsa-market] .ds-market-pane { grid-column: 1 / -1; }
+
+/* ===== 超管专属：全屏左右双栏管理视图（铺满 .ds-manager-body 区域） ===== */
+.dsa-admin-view { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; padding: 14px; background: #f5f6fa; overflow: hidden; }
+.dsa-admin-view[hidden] { display: none !important; }
+.dsa-admin-left, .dsa-admin-right { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px solid #e3e9f2; border-radius: 12px; overflow: hidden; }
+.dsa-admin-left > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #eef1f6; }
+.dsa-admin-left > header b { font-size: 13px; color: #213452; white-space: nowrap; }
+.dsa-admin-left > header b em { font-style: normal; color: #176eff; }
+.dsa-add-src { padding: 7px 12px; border: 1px solid #0655ff; border-radius: 8px; background: #0655ff; color: #fff; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.dsa-add-src:hover { background: #0546d6; }
+.dsa-admin-filters { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; background: #fafbfd; }
+.dsa-admin-search { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; background: #fff; border: 1px solid #dce4ef; border-radius: 8px; }
+.dsa-admin-search:focus-within { border-color: #77aaf8; box-shadow: 0 0 0 3px rgba(23,110,243,.08); }
+.dsa-admin-search i { color: #97a3b6; font-style: normal; }
+.dsa-admin-search input { border: 0; outline: 0; flex: 1; min-width: 0; font: inherit; font-size: 12px; color: #243958; background: transparent; }
+.dsa-bp-filter-wrap { display: flex; align-items: center; gap: 8px; }
+.dsa-bp-filter-wrap > span { font-size: 11px; color: #5a6d8c; white-space: nowrap; }
+.dsa-bp-filter-wrap select { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #dce4ef; border-radius: 8px; background: #fff; color: #243958; font: inherit; font-size: 12px; }
+.dsa-admin-list { flex: 1; min-height: 0; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.dsa-src-card { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #e5eaf2; border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.dsa-src-card:hover { border-color: #bcd2f7; }
+.dsa-src-card.active { border-color: #176eff; background: #f4f8ff; box-shadow: 0 2px 10px #176eff14; }
+.dsa-src-card > .ds-brand { flex-shrink: 0; }
+.dsa-src-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.dsa-src-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dsa-src-name b { font-size: 12.5px; color: #213452; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsa-src-name span { flex-shrink: 0; font-size: 10px; font-weight: 600; color: #176eff; background: #eef3ff; border-radius: 4px; padding: 1px 5px; }
+.dsa-src-main > small { font-size: 10px; color: #7a879c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsa-src-main em { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-style: normal; color: #5d6b82; }
+.dsa-src-main em i { width: 6px; height: 6px; border-radius: 50%; background: #0aa779; flex-shrink: 0; }
+.dsa-src-main em.warn i { background: #d97706; }
+.dsa-src-bps { display: flex; gap: 4px; flex-wrap: wrap; }
+.dsa-none-bp { font-size: 10px; color: #b56a08; background: #fff8ec; border: 1px solid #fcd9a4; padding: 1px 6px; border-radius: 5px; }
+.dsa-bp-chip { display: inline-flex; align-items: center; font-size: 10px; padding: 1px 7px; border-radius: 6px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.dsa-bp-chip.manage { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.dsa-src-owner { color: #97a3b6; }
+.dsa-admin-empty { margin: 10px; padding: 30px 12px; text-align: center; color: #8b96a8; font-size: 11px; background: #fafbfd; border: 1px dashed #dce4ef; border-radius: 10px; line-height: 1.9; }
+
+/* 管理态右栏：数据源头 + 已授权数据 BP 表格 */
+.dsa-admin-src-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #eef1f6; background: #fbfcfe; }
+.dsa-admin-src-head > .ds-brand { flex-shrink: 0; }
+.dsa-right-headinfo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.dsa-right-name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #213452; }
+.dsa-right-name span { flex-shrink: 0; font-size: 10px; font-weight: 600; color: #176eff; background: #eef3ff; border-radius: 4px; padding: 1px 6px; }
+.dsa-right-headinfo > small { font-size: 11px; color: #7a879c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsa-right-meta { font-size: 11px; color: #5d6b82; }
+.dsa-right-placeholder { padding: 60px 20px; width: 100%; text-align: center; color: #8b96a8; font-size: 12px; }
+.dsa-bp-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 18px; }
+.dsa-bp-toolbar h3 { margin: 0; margin-right: auto; font-size: 13px; color: #213452; }
+.dsa-bp-toolbar h3 small { display: block; margin-top: 3px; font-size: 10.5px; color: #8b96a8; font-weight: 500; }
+.dsa-bp-toolbar select, .dsa-bp-toolbar input { padding: 7px 10px; border: 1px solid #dce4ef; border-radius: 8px; background: #fff; color: #243958; font: inherit; font-size: 12px; min-width: 0; }
+.dsa-bp-toolbar select { max-width: 140px; }
+.dsa-bp-toolbar input { min-width: 160px; }
+.dsa-bp-table-wrap { flex: 1; min-height: 0; overflow: auto; padding: 0 18px 18px; }
+.dsa-bp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dsa-bp-table th { text-align: left; padding: 9px 10px; background: #f6f8fb; color: #5a6d8c; font-size: 11px; font-weight: 600; border-bottom: 1px solid #e5eaf2; white-space: nowrap; }
+.dsa-bp-table td { padding: 10px; border-bottom: 1px solid #f0f3f8; color: #33445f; vertical-align: middle; }
+.dsa-bp-table td b { font-size: 12.5px; color: #213452; }
+.dsa-bp-table td small { display: inline-block; margin-left: 6px; color: #8b97a9; font-size: 10px; }
+.dsa-creator-tag { display: inline-block; margin-left: 6px; font-size: 9px; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; vertical-align: 1px; }
+.dsa-perm-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }
+.dsa-perm-seg button { padding: 4px 10px; border: 0; border-radius: 5px; background: transparent; color: #69768a; font: inherit; font-size: 10.5px; cursor: pointer; white-space: nowrap; }
+.dsa-perm-seg button.active.use { background: #e8f0ff; color: #176eff; font-weight: 700; box-shadow: 0 1px 5px #176eff22; }
+.dsa-perm-seg button.active.manage { background: #dcfce7; color: #047857; font-weight: 700; }
+.dsa-perm-seg button:disabled { cursor: not-allowed; opacity: .5; }
+.dsa-none-status { color: #9aa5b5; font-size: 11px; }
+.dsa-status-tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.dsa-status-tag.on { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.dsa-status-tag.pending { background: #fff8ec; color: #b56a08; border: 1px solid #fcd9a4; }
+.dsa-status-tag.expired { background: #fdecec; color: #c53a4b; border: 1px solid #f6c8ce; }
+.dsa-row-actions { white-space: nowrap; }
+.dsa-link { border: 0; background: none; padding: 0; margin-right: 12px; color: #176eff; font: inherit; font-size: 11.5px; cursor: pointer; }
+.dsa-link:hover { text-decoration: underline; }
+.dsa-link.danger { color: #c53a4b; }
+.dsa-bp-empty { margin: 0 0 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: calc(100% - 40px); min-height: 180px; border: 1px dashed #dce4ef; border-radius: 12px; background: #fafbfd; color: #8b96a8; text-align: center; }
+.dsa-bp-empty b { font-size: 13px; color: #47536b; }
+.dsa-bp-empty span { font-size: 11px; }
+.dsa-bp-empty .dsa-add-src { margin-top: 4px; }
+
+/* 管理态下复用的「新增数据源」返回按钮 */
+.dsa-market-back { display: none; margin-bottom: 10px; padding: 7px 14px; border: 1px solid rgba(255,255,255,.28); border-radius: 6px; background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 11px; cursor: pointer; width: fit-content; }
+.dsa-market-back.dsa-show { display: inline-block; }
+.dsa-market-back:hover { background: rgba(255,255,255,.18); }
+
+/* 「分配数据 BP」弹窗（复用 .dsa-dialog 视觉） */
+.dsa-assign-dialog { width: min(980px, 94%); }
+.dsa-assign-dialog h2 { font-size: 18px; }
+.dsa-assign-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.dsa-member-wrap { max-height: 300px; overflow: auto; border: 1px solid #eef1f6; border-radius: 8px; background: #fff; }
+.dsa-assign-dialog table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.dsa-assign-dialog th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 10px; background: #f6f8fb; color: #5a6d8c; font-size: 10.5px; font-weight: 600; border-bottom: 1px solid #e5eaf2; white-space: nowrap; }
+.dsa-assign-dialog td { padding: 8px 10px; border-bottom: 1px solid #f0f3f8; color: #33445f; vertical-align: middle; }
+.dsa-assign-dialog tr.granted td { background: #fafbfd; }
+.dsa-assign-dialog input[type="checkbox"] { accent-color: #176eff; }
+.dsa-assign-dialog input[type="checkbox"]:disabled { opacity: .4; cursor: not-allowed; }
+.dsa-assigned-chip { display: inline-block; font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; white-space: nowrap; }
+.dsa-perm-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.dsa-perm-opt { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid #e3e9f2; border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.dsa-perm-opt:hover { border-color: #bcd2f7; }
+.dsa-perm-opt.active { border-color: #176eff; background: #f4f8ff; box-shadow: 0 2px 10px #176eff14; }
+.dsa-perm-opt input { margin-top: 2px; accent-color: #176eff; flex-shrink: 0; }
+.dsa-perm-opt b { display: block; font-size: 12px; color: #213452; }
+.dsa-perm-opt small { display: block; margin-top: 2px; font-size: 10.5px; color: #8b96a8; line-height: 1.5; }
+.dsa-validity-dialog { width: min(460px, 94%); }
+.dsa-validity-dialog .dsa-settings { padding: 0 2px; }
+@media(max-width:1100px) { .dsa-admin-view { grid-template-columns: 280px minmax(0,1fr); } .dsa-assign-grid { grid-template-columns: 1fr; } }
