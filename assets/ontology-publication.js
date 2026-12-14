@@ -117,7 +117,7 @@
   }
 
   function ownModels() {
-    return MODEL_TYPES.flatMap(type=>(window.KnoraOntologyModelCatalog?.(type)||[]).map(row=>({id:modelId(type,row[1]),type,api:row[1],name:row[0],desc:row[2],ownerProject:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),ownerPath:projectPath(),target:target(parts(projectPath()).slice(0,2).join('/')),status:row[7]==='草稿'?'草稿':'已发布',visibility:'public',version:row[7]==='草稿'?0:1})));
+    return MODEL_TYPES.flatMap(type=>(window.KnoraOntologyModelCatalog?.(type)||[]).map(row=>({id:modelId(type,row[1]),type,api:row[1],name:row[0],desc:row[2],ownerProject:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),ownerPath:projectPath(),target:target(parts(projectPath()).slice(0,2).join('/')),status:row[7]==='草稿'?'草稿':'已发布',visibility:'public',version:row[7]==='草稿'?0:(type==='entity'&&row[1]==='customer_profile'?3:1)})));
   }
   function catalog() { const data=state(); return seeds().concat(ownModels()).filter(s => !data.models.some(m=>m.id===s.id)).concat(data.models); }
   function grantsFor(model,projectId=project()){return state().grants.filter(g=>g.modelId===model.id&&g.project===projectId)}
@@ -395,7 +395,7 @@
   function publish(models, options={}) {
     if(!options.releaseConfirmed)return releaseReview(models, undefined, options);
     if(personal())return notice('个人项目暂不支持提交发布，请切换到企业、业务域或部门项目继续发布。');
-    models=models.map(m=>({...m,releaseChanges:actualDefinitionRows(m),generateNewFlow:needsNewFlow(m)}));
+    models=models.map(m=>({...m,releaseChanges:actualDefinitionRows(m),releaseImpacts:impactRows(m).map(({type,name,volume})=>({type,name,volume})),generateNewFlow:needsNewFlow(m)}));
     models=models.map(m=>m.draft?Object.assign({},m,{name:m.draft.name,api:m.draft.api||m.api,desc:m.draft.desc,definition:m.draft}):m);
     if(models.some(m=>!canEdit(m)))return notice('请先向对象发布空间的空间管理员或本体管理员申请编辑权限。');
     if(models.some(m=>state().requests.some(r=>r.type==='publish'&&r.models.some(x=>x.id===m.id)&&['审批中','发布中'].includes(r.status))))return notice('所选对象已有审批或发布任务，请查看申请记录。');
@@ -435,7 +435,7 @@
   }
   function tick() {
     const data=state();let changed=false;
-    data.requests.forEach(r=>{if(r.status==='发布中'&&Date.now()-r.started>=4500){r.status='已发布';commitPublished(r,data);changed=true;}});
+    data.requests.forEach(r=>{if(r.status==='发布中'&&Date.now()-r.started>=4500){r.finished=new Date().toLocaleString('zh-CN');r.status='已发布';commitPublished(r,data);changed=true;}});
     if(changed)save(data);
   }
   function showRequest(id, options={}) {
@@ -459,7 +459,7 @@
     const opinion=mask.querySelector('[data-op-opinion]').value.trim();
     if(!yes&&!opinion)return notice('请填写驳回原因。');
     if(r.type!=='publish'){r.approvedPermissions={};mask.querySelectorAll('[data-op-approved-permission]').forEach(s=>r.approvedPermissions[s.dataset.opApprovedPermission]=s.value);}
-    if(!yes){r.status='已驳回';r.rejection=opinion;}
+    if(!yes){r.status='已驳回';r.finished=new Date().toLocaleString('zh-CN');r.rejection=opinion;}
     else {const node=r.rule.nodes[r.node];r.votes.push(mask.querySelector('[data-op-voter]').value);if(node.mode!=='all'||node.members.every(m=>r.votes.includes(m))){r.node++;r.votes=[];}if(r.node>=r.rule.nodes.length){if(r.type!=='publish'){r.status='已通过';r.models.forEach(model=>{const permission=P.fact(model.type)?(r.approvedPermissions?.[model.id]||r.permissions?.[model.id]||'view'):'view';let grant=data.grants.find(g=>g.modelId===model.id&&g.project===r.project);if(!grant)data.grants.push({modelId:model.id,project:r.project,permission});else if(permission==='edit')grant.permission='edit';if(!data.models.some(m=>m.id===model.id)&&!seeds().some(m=>m.id===model.id))data.models.push(model);});}else{r.status='发布中';r.started=Date.now();}}}
     save(data);showRequest(id);
   }
@@ -680,7 +680,22 @@
   window.addEventListener('change',e=>{if(e.target.matches('[data-op-level],[data-op-origin],[data-op-graph-level]')||e.target.closest('#projectSemanticGraph .semantic-toolbar'))schedule();});
   window.addEventListener('input',e=>{if(e.target.closest('#projectSemanticGraph .semantic-toolbar'))schedule();});
   window.addEventListener('storage',schedule);
-  window.KnoraOntologyPublication={saveModelConfiguration,portalItems,showRequest,requestResources,publishCard,publish,catalog,canEdit,projectPath,project,personal,bindApproval,publishBuilder,saveDraft,canEditId,target,accessible,config,currentModel,modelForCard:card=>cardModel(card,'entity')};
+  function publicationHistory(card) {
+    const model=cardModel(card,'entity');
+    return state().requests.filter(r=>r.type==='publish' && r.project===project())
+      .flatMap(r=>r.models.filter(m=>m.id===model.id).map(m=>{
+        const version='V'+(Number(m.version||0)+1);
+        const status=r.status==='已发布'?'发布成功':r.status==='失败'?'发布失败':r.status;
+        const time=r.finished||r.created, reason=r.rejection||r.error||r.failureReason||'';
+        const steps=[{time:r.created,title:'提交发布申请',detail:r.reason||m.name}];
+        if(r.started)steps.push({time:new Date(r.started).toLocaleString('zh-CN'),title:'开始发布',detail:r.rule?.required?'审批通过':'无需审批'});
+        if(r.finished||!['审批中','发布中'].includes(status))steps.push({time,title:status,detail:reason||(status==='发布成功'?m.name+' 已切换至 '+version:status)});
+        return {id:r.id,version,status,time,operator:r.applicant,target:r.target?.path,reason,steps,
+          impacts:m.releaseImpacts,changes:m.releaseChanges?.length?m.releaseChanges:!m.version?[{item:'首次发布',value:m.name}]:[],
+          props:m.definition?.properties||[]};
+      })).reverse();
+  }
+  window.KnoraOntologyPublication={publicationHistory,saveModelConfiguration,portalItems,showRequest,requestResources,publishCard,publish,catalog,canEdit,projectPath,project,personal,bindApproval,publishBuilder,saveDraft,canEditId,target,accessible,config,currentModel,modelForCard:card=>cardModel(card,'entity')};
   const observer=new MutationObserver(schedule);observer.observe(document.getElementById('ontologyModulePage')||document.getElementById('content')||document.body,{childList:true,subtree:true});
   setInterval(()=>{tick();const mask=document.querySelector('.op-mask[data-request-id]');if(mask){const r=state().requests.find(r=>r.id===mask.dataset.requestId);if(r&&(r.status==='发布中'||(r.status==='已发布'&&!mask.textContent.includes('发布成功'))))showRequest(r.id,{readOnly:mask.dataset.readOnly==='true'});}},1000);
   // Support the drawer opened before this deferred script ran.
