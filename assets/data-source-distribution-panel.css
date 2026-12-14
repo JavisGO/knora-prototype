@@ -441,32 +441,6 @@ table.dsdp-table td {
   color: #64748b;
   padding: 1px 4px;
 }
-.dsdp-tree-item {
-  border-radius: 6px;
-  padding: 5px 6px;
-}
-.dsdp-tree-item:hover {
-  background: #f8fafc;
-}
-.dsdp-tree-item + .dsdp-tree-item {
-  border-top: 1px dashed #f1f5f9;
-}
-.dsdp-tree-item-fields {
-  margin-top: 5px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: #f8fafc;
-  border: 1px solid #eef2f7;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  cursor: pointer;
-}
-.dsdp-tree-item-fields:hover {
-  border-color: #cbd5e1;
-  background: #f1f5f9;
-}
 .dsdp-selected-name {
   font-weight: 500;
   color: #1e3a8a;
@@ -634,6 +608,124 @@ table.dsdp-table td {
 .dsdp-tree-body {
   padding: 7px 9px;
 }
+/* 多表模式：目录树两列结构（部门/空间 | 已分配表） */
+.dsdp-tree-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  column-gap: 10px;
+  padding: 6px 15px 5px;
+  background: #fbfcfe;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #5a6a84;
+}
+.dsdp-tree-head span:last-child {
+  padding-left: 4px;
+}
+.dsdp-tree-row.dsdp-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  column-gap: 10px;
+  align-items: center;
+}
+.dsdp-tree-row.dsdp-two-col .dsdp-tree-left {
+  flex: initial;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.dsdp-tree-row.dsdp-two-col .dsdp-tree-left > span:not(.dsdp-tag) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.dsdp-tree-assigned {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 0;
+}
+.dsdp-assigned-tbl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 2px 6px;
+  border-radius: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dsdp-assigned-tbl-chip.active {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+.dsdp-assigned-tbl-chip.active::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+.dsdp-assigned-tbl-chip.active:hover {
+  border-color: #60a5fa;
+  background: #f1f5f9;
+}
+.dsdp-assigned-tbl-chip.pending {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.dsdp-assigned-tbl-chip.pending::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d97706;
+  flex-shrink: 0;
+}
+.dsdp-assigned-tbl-chip.pending:hover {
+  border-color: #d97706;
+  background: #fef3c7;
+}
+.dsdp-tbl-field-ratio {
+  font-size: 10px;
+  line-height: 1.4;
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.12);
+  border-radius: 3px;
+  padding: 0 3px;
+  flex-shrink: 0;
+}
+.dsdp-assigned-tbl-chip.more {
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  flex-shrink: 0;
+}
+/* 三态（查看 / 单表编辑 / 多表编辑）统一：紧凑圆点标签，覆写 .st-source-detail button 默认尺寸 */
+.st-source-detail .dsdp-assigned-tbl-chip {
+  height: auto;
+  min-height: 24px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.dsdp-assigned-none {
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1;
+  cursor: default;
+}
 .dsdp-tree-row {
   display: flex;
   align-items: center;
@@ -665,21 +757,6 @@ table.dsdp-table td {
   background: #f1f5f9;
   color: #64748b;
   flex-shrink: 0;
-}
-.dsdp-status-ok {
-  background: #f0fdf4;
-  color: #15803d;
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-.dsdp-status-pending {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 4px;
 }
 .dsdp-diff-add {
   background: #dcfce7;
@@ -716,11 +793,6 @@ table.dsdp-table td {
   padding: 1px 6px;
   border-radius: 4px;
   flex-shrink: 0;
-}
-.dsdp-lock-tag.pending {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
 }
 
 /* 默认折叠审批链 */
@@ -922,6 +994,12 @@ table.dsdp-table td {
 }
 .dsdp-foot-diff-btn:disabled {
   cursor: default;
+}
+.dsdp-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .dsdp-foot-note {
   font-size: 11.5px;

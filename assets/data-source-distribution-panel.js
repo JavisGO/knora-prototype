@@ -98,7 +98,8 @@
                 <tr>
                   <th class="dsdp-cb-cell"><input type="checkbox" data-dsdp-check-all title="全选当前列表进行授权" /></th>
                   <th>数据表</th>
-                  <th style="width: 32%;">所属库</th>
+                  <th style="width: 24%;">所属库</th>
+                  <th style="width: 76px; text-align: right;">操作</th>
                 </tr>
               </thead>
               <tbody data-dsdp-tbody></tbody>
@@ -165,7 +166,7 @@
 
       const tbody = host.querySelector('[data-dsdp-tbody]');
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="3" class="dsdp-empty">暂无符合条件的已同步数据表</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="dsdp-empty">暂无符合条件的已同步数据表</td></tr>';
         return;
       }
 
@@ -189,13 +190,16 @@
               </div>
             </td>
             <td><span class="dsdp-schema" title="${esc(info.schema)}">${esc(info.schema)}</span></td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="dsdp-link" data-ds-table-detail="${esc(key)}" data-ds-source="${esc(source.id)}">资源详情</button>
+            </td>
           </tr>
         `;
       }).join('');
 
       tbody.querySelectorAll('tr[data-dsdp-row]').forEach(tr => {
         tr.addEventListener('click', e => {
-          if (e.target.closest('.dsdp-cb-cell')) return;
+          if (e.target.closest('.dsdp-cb-cell') || e.target.closest('[data-ds-table-detail]')) return;
           const key = tr.dataset.dsdpRow;
           if (state.checkedTables.size > 0) {
             state.checkedTables.clear();
@@ -236,12 +240,11 @@
       const limit = maxPills || 4;
       const allFields = B.tableFields ? B.tableFields(tableKey) : [];
       const isSubset = Array.isArray(fieldKeys) && fieldKeys.length > 0 && fieldKeys.length < allFields.length;
-      const shownFields = isSubset
-        ? fieldKeys.map(k => allFields.find(f => f.key === k) || { label: k, key: k, type: '' })
-        : allFields;
-      const scopeTag = isSubset
-        ? `<span class="dsdp-field-scope-tag subset">指定字段 ${shownFields.length}/${allFields.length}</span>`
-        : `<span class="dsdp-field-scope-tag">全部字段 (${allFields.length})</span>`;
+      if (!isSubset) {
+        return `<div class="dsdp-field-preview"><span class="dsdp-field-scope-tag">全部字段 (${allFields.length})</span></div>`;
+      }
+      const shownFields = fieldKeys.map(k => allFields.find(f => f.key === k) || { label: k, key: k, type: '' });
+      const scopeTag = `<span class="dsdp-field-scope-tag subset">指定字段 ${shownFields.length}/${allFields.length}</span>`;
       const pills = shownFields.slice(0, limit).map(f =>
         `<span class="dsdp-field-pill" title="${esc(f.label)} (${esc(f.key)}${f.type ? ' · ' + f.type : ''})">${esc(f.label)}</span>`
       ).join('');
@@ -265,6 +268,72 @@
         occupiedCnt: activeCnt + pendingCnt,
         total: selectedTables.length
       };
+    }
+
+    // 字段范围描述：fields 为 null / 空 / 等于全部时视为全部字段
+    function describeFieldScope(fields, allFields) {
+      const isSubset = Array.isArray(fields) && fields.length > 0 && fields.length < allFields.length;
+      if (!isSubset) return { isSubset: false, fields: null, ratioText: '', scopeText: '全部字段', namesText: '' };
+      const namesText = fields.map(k => {
+        const f = allFields.find(x => x.key === k);
+        return f ? f.label : k;
+      }).join('、');
+      return {
+        isSubset: true,
+        fields,
+        ratioText: `${fields.length}/${allFields.length}`,
+        scopeText: `指定字段 (${fields.length}/${allFields.length})${namesText ? '：' + namesText : ''}`,
+        namesText
+      };
+    }
+
+    // 状态圆点标签（查看态 / 单表编辑态用）：● 已生效 / ● 审批中 + 字段分数角标
+    // 点击只读查看该空间被授权的具体字段，不影响复选框
+    function renderStatusChipHtml(tableKey, spaceName, kind, rec) {
+      const r = kind === 'pending' ? rec.pending.get(spaceName) : rec.active.get(spaceName);
+      const allFields = B.tableFields ? (B.tableFields(tableKey) || []) : [];
+      const d = describeFieldScope(r ? r.fields : null, allFields);
+      const statusText = kind === 'pending' ? '审批中' : '已生效';
+      const title = kind === 'pending'
+        ? `${statusText} · ${d.scopeText}（审批中锁定，请前往「我的审批」处理）`
+        : `${statusText} · ${d.scopeText}`;
+      return `<button type="button" class="dsdp-assigned-tbl-chip ${kind}" title="${esc(title)}" data-dsdp-inspect-table="${esc(tableKey)}" data-dsdp-inspect-space="${esc(spaceName)}" data-dsdp-inspect-kind="${kind}">${statusText}${d.ratioText ? `<span class="dsdp-tbl-field-ratio">${esc(d.ratioText)}</span>` : ''}</button>`;
+    }
+
+    // 多表模式：第二列「已分配表（勾选范围内）」轻量标签（仅展示已生效 / 审批中，不展示未分配）
+    // 点击表名标签可只读查看该部门被授权的具体字段
+    function renderAssignedChipsHtml(spaceName, selectedTables) {
+      const chips = [];
+      selectedTables.forEach(key => {
+        const rec = getTableRecords(source, key);
+        const info = splitTableKey(key);
+        const allFields = B.tableFields ? (B.tableFields(key) || []) : [];
+        if (rec.active.has(spaceName)) {
+          const d = describeFieldScope(rec.active.get(spaceName).fields, allFields);
+          chips.push({
+            status: 'active', name: info.name, key, fields: d.fields, ratioText: d.ratioText,
+            title: `${info.name} · 已生效 · ${d.scopeText}`
+          });
+        } else if (rec.pending.has(spaceName)) {
+          const d = describeFieldScope(rec.pending.get(spaceName).fields, allFields);
+          chips.push({
+            status: 'pending', name: info.name, key, fields: d.fields, ratioText: d.ratioText,
+            title: `${info.name} · 审批中 · ${d.scopeText}（审批中锁定，请前往「我的审批」处理）`
+          });
+        }
+      });
+      if (!chips.length) {
+        return '<span class="dsdp-assigned-none" title="勾选范围内该部门暂无已生效或审批中的表">—</span>';
+      }
+      const limit = 3;
+      let html = chips.slice(0, limit).map(c =>
+        `<button type="button" class="dsdp-assigned-tbl-chip ${c.status}" title="${esc(c.title)}" data-dsdp-inspect-table="${esc(c.key)}" data-dsdp-inspect-space="${esc(spaceName)}" data-dsdp-inspect-kind="${c.status}">${esc(c.name)}${c.ratioText ? `<span class="dsdp-tbl-field-ratio">${esc(c.ratioText)}</span>` : ''}</button>`
+      ).join('');
+      if (chips.length > limit) {
+        const rest = chips.slice(limit).map(c => `${c.name} · ${c.status === 'active' ? '已生效' : '审批中'}`).join('、');
+        html += `<span class="dsdp-assigned-tbl-chip more" title="${esc(rest)}">+${chips.length - limit}</span>`;
+      }
+      return html;
     }
 
     function pruneSpaceActions() {
@@ -321,6 +390,9 @@
         const q = state.spaceSearch.trim().toLowerCase();
         const visibleSpaces = spaces.filter(sp => !q || sp.name.toLowerCase().includes(q));
 
+        const singleTableKey = selectedTables[0];
+        const singleTableRec = !isMulti ? getTableRecords(source, singleTableKey) : null;
+
         const treeRowsHtml = visibleSpaces.map(sp => {
           const occ = getSpaceOccupancy(sp.name, selectedTables);
           const locked = occ.pendingCnt > 0;
@@ -329,37 +401,48 @@
 
           let checked = false;
           let indeterminate = false;
-          let badge = '';
+          let rightHtml = '';
 
           if (locked) {
             checked = true;
-            badge = isMulti && occ.pendingCnt < occ.total
-              ? `<span class="dsdp-lock-tag pending">含审批中 (${occ.pendingCnt}/${occ.total})</span>`
-              : `<span class="dsdp-lock-tag pending">审批中</span>`;
+            // 审批中锁定：橙点标签（悬停看字段名，点击只读查看字段）
+            rightHtml = isMulti
+              ? renderAssignedChipsHtml(sp.name, selectedTables)
+              : renderStatusChipHtml(singleTableKey, sp.name, 'pending', singleTableRec);
           } else if (action === 'add') {
             checked = true;
             const addCnt = occ.total - occ.activeCnt;
-            badge = `<span class="dsdp-diff-add">+ 新增${isMulti && occ.activeCnt > 0 ? ` (${addCnt}表)` : ''}</span>`;
+            rightHtml = isMulti
+              ? `${renderAssignedChipsHtml(sp.name, selectedTables)}<span class="dsdp-diff-add">+ 新增${occ.activeCnt > 0 ? ` (${addCnt}表)` : ''}</span>`
+              : `<span class="dsdp-diff-add">+ 新增</span>`;
           } else if (action === 'revoke') {
             checked = false;
-            badge = `<span class="dsdp-diff-del">- 撤销${isMulti ? ` (${occ.activeCnt}表)` : ''}</span>`;
-          } else if (occ.activeCnt === occ.total) {
+            rightHtml = isMulti
+              ? `${renderAssignedChipsHtml(sp.name, selectedTables)}<span class="dsdp-diff-del">- 撤销 (${occ.activeCnt}表)</span>`
+              : `<span class="dsdp-diff-del">- 撤销</span>`;
+          } else if (!isMulti && occ.activeCnt > 0) {
+            // 单表模式：已生效（未撤销）→ 绿点标签，点击只读查看字段，不误触复选框
             checked = true;
-            badge = `<span class="dsdp-lock-tag">已分配</span>`;
-          } else if (occ.activeCnt > 0) {
-            indeterminate = true;
-            badge = `<span class="dsdp-part-tag">部分 (${occ.activeCnt}/${occ.total})</span>`;
+            rightHtml = renderStatusChipHtml(singleTableKey, sp.name, 'active', singleTableRec);
+          } else if (!isMulti) {
+            rightHtml = `<span class="dsdp-assigned-none" title="该部门暂无此表的授权记录">—</span>`;
+          } else {
+            // 多表模式无操作：按占用情况还原勾选状态，右列展示已分配表标签
+            if (occ.activeCnt === occ.total) checked = true;
+            else if (occ.activeCnt > 0) indeterminate = true;
+            rightHtml = renderAssignedChipsHtml(sp.name, selectedTables);
           }
 
+          // 单表 / 多表统一两列结构：外层 div 行，仅左侧用 label 包裹复选框与部门名
           return `
-            <label class="dsdp-tree-row ${locked ? 'locked' : ''}" style="padding-left:${6 + indent}px;cursor:${locked ? 'not-allowed' : 'pointer'};">
-              <div class="dsdp-tree-left">
+            <div class="dsdp-tree-row dsdp-two-col ${locked ? 'locked' : ''}" style="padding-left:6px;">
+              <label class="dsdp-tree-left" style="padding-left:${indent}px;cursor:${locked ? 'not-allowed' : 'pointer'};">
                 <input type="checkbox" data-dsdp-space-cb="${esc(sp.name)}" ${locked ? 'disabled checked' : (checked ? 'checked' : '')} ${indeterminate ? 'data-dsdp-indeterminate="1"' : ''} />
                 <span>${esc(sp.name)}</span>
                 <span class="dsdp-tag">${esc(kindLabel(sp.kind))}</span>
-              </div>
-              ${badge}
-            </label>
+              </label>
+              <div class="dsdp-tree-assigned">${rightHtml}</div>
+            </div>
           `;
         }).join('') || '<div class="dsdp-empty" style="padding:16px;">无匹配空间</div>';
 
@@ -382,7 +465,6 @@
           <div class="dsdp-right-head">
             <div class="dsdp-mode-row">
               <span class="dsdp-badge dsdp-badge-edit">${isMulti ? `编辑授权 · ${selectedTables.length} 张表` : '编辑授权'}</span>
-              <button type="button" class="dsdp-link" data-dsdp-cancel-auth>取消</button>
             </div>
             <div class="dsdp-right-title">${isMulti ? `已选 ${selectedTables.length} 张数据表` : esc(singleInfo.name)}</div>
             <div class="dsdp-right-sub">${isMulti ? `${esc(source.name)} · 支持同时新增分发与取消已生效授权` : `${esc(singleInfo.schema)}.${esc(singleInfo.name)} · 勾选新空间新增分发，取消勾选撤销已生效授权`}</div>
@@ -464,6 +546,10 @@
                   <span class="dsdp-legend-item"><span class="dsdp-mini-cb dsdp-mini-lock">✓</span> 审批中(锁定)</span>
                   <span class="dsdp-legend-item"><span class="dsdp-mini-cb dsdp-mini-none"></span> 可选/撤销</span>
                 </div>
+                <div class="dsdp-tree-head">
+                  <span>部门 / 空间</span>
+                  <span>${isMulti ? '已分配表（勾选范围内）' : '当前状态'}</span>
+                </div>
                 <div class="dsdp-tree-body">${treeRowsHtml}</div>
               </div>
             </div>
@@ -517,7 +603,10 @@
               <button type="button" class="dsdp-foot-diff-btn ${state.diffDrawerOpen ? 'active' : ''}" data-dsdp-diff-toggle ${!hasChanges ? 'disabled' : ''}>
                 ${footSummaryHtml}
               </button>
-              <button type="button" class="dsdp-btn dsdp-btn-primary" data-dsdp-submit ${!hasChanges ? 'disabled' : ''}>${submitLabel}</button>
+              <div class="dsdp-foot-actions">
+                <button type="button" class="dsdp-btn" data-dsdp-cancel-auth>取消</button>
+                <button type="button" class="dsdp-btn dsdp-btn-primary" data-dsdp-submit ${!hasChanges ? 'disabled' : ''}>${submitLabel}</button>
+              </div>
             </div>
           </div>
         `;
@@ -554,6 +643,19 @@
             state.checkedTables.delete(btn.dataset.dsdpRemoveTable);
             pruneSpaceActions();
             renderAll();
+          };
+        });
+
+        // 多表模式：点击已分配表名标签，只读查看该部门被授权的字段（不影响复选框）
+        right.querySelectorAll('[data-dsdp-inspect-table]').forEach(btn => {
+          btn.onclick = e => {
+            e.stopPropagation();
+            const key = btn.dataset.dsdpInspectTable;
+            const spName = btn.dataset.dsdpInspectSpace;
+            const kind = btn.dataset.dsdpInspectKind;
+            const rec = getTableRecords(source, key);
+            const r = kind === 'pending' ? rec.pending.get(spName) : rec.active.get(spName);
+            if (B.openFieldRange) B.openFieldRange(manager, key, r ? r.fields : null, false);
           };
         });
 
@@ -683,53 +785,18 @@
         }
       });
 
-      const treeHtml = assignedItems.map(sp => {
+      // 与编辑态同款两列结构：部门/空间 | 授权状态与字段（统一圆点标签）
+      const viewRowsHtml = assignedItems.map(sp => {
         const isActive = rec.active.has(sp.name);
-        const itemRec = isActive ? rec.active.get(sp.name) : rec.pending.get(sp.name);
         const indent = (sp.level || 0) * 14;
-        const isConfirming = isActive && state.confirmRemoveSpace === sp.name;
-
-        let rightCtrl = '';
-        if (isActive) {
-          if (isConfirming) {
-            rightCtrl = `
-              <span class="dsdp-inline-confirm">
-                确认移除?
-                <button type="button" class="dsdp-btn dsdp-btn-danger dsdp-btn-xs" style="height:20px;padding:0 6px;" data-dsdp-confirm-rm="${esc(sp.name)}">是</button>
-                <button type="button" class="dsdp-btn dsdp-btn-xs" style="height:20px;padding:0 5px;" data-dsdp-cancel-rm>否</button>
-              </span>
-            `;
-          } else {
-            rightCtrl = `
-              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                <span class="dsdp-status-ok">已生效</span>
-                <button type="button" class="dsdp-btn dsdp-btn-danger-ghost" data-dsdp-rm-space="${esc(sp.name)}">移除</button>
-              </div>
-            `;
-          }
-        } else {
-          // 审批中不提供撤回按钮
-          rightCtrl = `
-            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-              <span class="dsdp-status-pending">审批中</span>
-            </div>
-          `;
-        }
-
+        const chip = renderStatusChipHtml(key, sp.name, isActive ? 'active' : 'pending', rec);
         return `
-          <div class="dsdp-tree-item" style="padding-left:${6 + indent}px;">
-            <div class="dsdp-tree-row" style="padding:2px 0;">
-              <div class="dsdp-tree-left">
-                <span style="color:#2563eb;font-size:11px;">•</span>
-                <span style="font-weight:600;color:#172648;">${esc(sp.name)}</span>
-                <span class="dsdp-tag">${esc(kindLabel(sp.kind))}</span>
-              </div>
-              ${rightCtrl}
+          <div class="dsdp-tree-row dsdp-two-col" style="padding-left:${6 + indent}px;">
+            <div class="dsdp-tree-left">
+              <span>${esc(sp.name)}</span>
+              <span class="dsdp-tag">${esc(kindLabel(sp.kind))}</span>
             </div>
-            <div class="dsdp-tree-item-fields" data-dsdp-view-fields="${esc(sp.name)}" data-dsdp-view-kind="${isActive ? 'active' : 'pending'}" title="点击查看完整字段清单与类型">
-              ${renderFieldPreview(key, itemRec.fields, 5)}
-              <span style="font-size:10.5px;color:#2563eb;white-space:nowrap;flex-shrink:0;">详情 ▸</span>
-            </div>
+            <div class="dsdp-tree-assigned">${chip}</div>
           </div>
         `;
       }).join('');
@@ -754,7 +821,13 @@
               ${totalCount > 0 ? `<span style="color:#2563eb;">${totalCount} 个去向</span>` : ''}
             </div>
             ${totalCount > 0
-              ? `<div class="dsdp-tree-card"><div class="dsdp-tree-body">${treeHtml}</div></div>`
+              ? `<div class="dsdp-tree-card">
+                  <div class="dsdp-tree-head">
+                    <span>部门 / 空间</span>
+                    <span>授权状态与字段</span>
+                  </div>
+                  <div class="dsdp-tree-body">${viewRowsHtml}</div>
+                </div>`
               : `<div class="dsdp-empty-box">
                   <div style="margin-bottom:8px;">该表尚未分配给任何部门或空间</div>
                   <button type="button" class="dsdp-btn dsdp-btn-primary dsdp-btn-xs" data-dsdp-empty-auth>立即新增授权</button>
@@ -782,11 +855,12 @@
       const emptyBtn = right.querySelector('[data-dsdp-empty-auth]');
       if (emptyBtn) emptyBtn.onclick = enterAuth;
 
-      right.querySelectorAll('[data-dsdp-view-fields]').forEach(btn => {
-        btn.onclick = () => {
-          const sp = btn.dataset.dsdpViewFields;
-          const kind = btn.dataset.dsdpViewKind;
-          const r = kind === 'active' ? rec.active.get(sp) : rec.pending.get(sp);
+      // 查看态：点击状态圆点标签，只读查看该空间被授权的字段
+      right.querySelectorAll('[data-dsdp-inspect-table]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const sp = btn.dataset.dsdpInspectSpace;
+          const r = btn.dataset.dsdpInspectKind === 'pending' ? rec.pending.get(sp) : rec.active.get(sp);
           if (B.openFieldRange) B.openFieldRange(manager, key, r ? r.fields : null, false);
         };
       });
