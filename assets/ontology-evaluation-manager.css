@@ -1,0 +1,1035 @@
+/* 入口按钮：挂在业务本体、语义架构图、全局页面右上角的功能栏 */
+.ontology-evaluation-entry {
+  margin-left: auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d7e3f8;
+  border-radius: 8px;
+  background: #fff;
+  color: #0967f4;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ontology-evaluation-entry:hover {
+  border-color: #9fc0f3;
+  background: #f4f8ff;
+}
+
+/* 遮罩与面板 */
+.ontology-evaluation-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(21, 33, 59, 0.38);
+  color: #15213b;
+  font: 13px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.ontology-evaluation-mask[hidden] {
+  display: none;
+}
+
+/* 与原型其他抽屉一致：面板从顶部返回入口栏下方开始，不被返回栏遮挡。 */
+body.has-prototype-entry-bar > .ontology-evaluation-mask {
+  top: var(--prototype-entry-bar-height, 36px);
+}
+
+.ontology-evaluation-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 96vw);
+  height: 100%;
+  border-left: 1px solid #e2e8f0;
+  background: #f4f7fb;
+  box-shadow: -18px 0 48px rgba(24, 50, 85, 0.18);
+  animation: ontologyEvaluationSlide 0.2s ease;
+}
+
+@keyframes ontologyEvaluationSlide {
+  from {
+    transform: translateX(32px);
+    opacity: 0.6;
+  }
+}
+
+.ontology-evaluation-panel > header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.oe-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ontology-evaluation-panel h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #15213b;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ontology-evaluation-panel header small {
+  display: block;
+  margin-top: 2px;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.ontology-evaluation-panel > main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 28px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d2df transparent;
+}
+
+.ontology-evaluation-panel > footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+/* 按钮 */
+.oe-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #d4dce7;
+  border-radius: 8px;
+  background: #fff;
+  color: #536078;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.oe-button:hover {
+  border-color: #8fb9fa;
+  color: #0967f4;
+}
+
+.oe-button.primary {
+  border-color: #0967f4;
+  background: #0967f4;
+  color: #fff;
+}
+
+.oe-button.primary:hover {
+  border-color: #0757d8;
+  background: #0757d8;
+  color: #fff;
+}
+
+.oe-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oe-button:disabled {
+  border-color: #e2e8f0;
+  background: #f4f6f8;
+  color: #b0b8c5;
+  cursor: not-allowed;
+}
+
+.oe-button-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.oe-button.danger {
+  border-color: #c34646;
+  background: #fff;
+  color: #c34646;
+}
+
+.oe-button.danger:hover {
+  border-color: #a93a3a;
+  background: #fff0f0;
+  color: #a93a3a;
+}
+
+.oe-button.oe-back,
+.oe-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #536078;
+}
+
+.oe-button.oe-back:hover,
+.oe-close:hover {
+  border-color: transparent;
+  background: #eef4fe;
+  color: #0967f4;
+}
+
+.oe-back svg,
+.oe-close svg,
+.oe-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oe-button:focus-visible,
+.oe-icon:focus-visible,
+.oe-close:focus-visible,
+.oe-toolbar nav button:focus-visible,
+.oe-scope-tab:focus-visible,
+.oe-upload-trigger:focus-visible,
+.oe-upload-template:focus-visible {
+  outline: 2px solid #0967f4;
+  outline-offset: 2px;
+}
+
+.oe-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.oe-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #536078;
+  cursor: pointer;
+}
+
+.oe-icon:hover {
+  background: #eef4fe;
+  color: #0967f4;
+}
+
+.oe-icon:disabled {
+  background: transparent;
+  color: #b0b8c5;
+  cursor: not-allowed;
+}
+
+.oe-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #c34646;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 页签 */
+.oe-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.oe-toolbar nav {
+  display: flex;
+  gap: 20px;
+}
+
+.oe-toolbar nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 39px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #67748a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.oe-toolbar nav button:hover {
+  color: #0967f4;
+}
+
+.oe-toolbar nav button.active {
+  border-bottom-color: #0967f4;
+  color: #0967f4;
+  font-weight: 700;
+}
+
+.oe-toolbar nav b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e9eef6;
+  color: #6d7890;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+
+.oe-toolbar nav button.active b {
+  background: #e3eeff;
+  color: #0967f4;
+}
+
+.oe-toolbar > .oe-button {
+  margin-bottom: 10px;
+}
+
+/* 表格 */
+.ontology-evaluation-panel table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b3850;
+}
+
+.ontology-evaluation-panel th,
+.ontology-evaluation-panel td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #edf1f6;
+  text-align: left;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ontology-evaluation-panel th {
+  background: #f7f9fc;
+  color: #6d7890;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ontology-evaluation-panel th:first-child {
+  border-top-left-radius: 9px;
+}
+
+.ontology-evaluation-panel th:last-child {
+  border-top-right-radius: 9px;
+}
+
+.ontology-evaluation-panel tr:last-child td {
+  border-bottom: 0;
+}
+
+.ontology-evaluation-panel tr:last-child td:first-child {
+  border-bottom-left-radius: 9px;
+}
+
+.ontology-evaluation-panel tr:last-child td:last-child {
+  border-bottom-right-radius: 9px;
+}
+
+.ontology-evaluation-panel tbody tr:hover td {
+  background: #fafcff;
+}
+
+.oe-table-empty {
+  padding: 36px 16px;
+  color: #8a95a8;
+  text-align: center;
+}
+
+.oe-cell-note {
+  display: block;
+  margin-top: 4px;
+  color: #e34e5b;
+  font-size: 12px;
+}
+
+.oe-cell-help {
+  display: block;
+  margin-top: 4px;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.oe-table-scroll {
+  overflow: auto;
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d2df transparent;
+}
+
+/* 标签与状态 */
+.oe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oe-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid #d9e7fb;
+  border-radius: 6px;
+  background: #f0f6ff;
+  color: #1d5fc4;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.oe-tag i {
+  flex: 0 0 auto;
+  color: #7ba3e0;
+  font-style: normal;
+}
+
+.oe-tag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oe-tag.muted {
+  border-color: #e2e8f0;
+  background: #f3f5f9;
+  color: #8a95a8;
+}
+
+.oe-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.oe-status.completed {
+  color: #087c61;
+  background: #e6f6ef;
+}
+
+.oe-status.running {
+  color: #1968df;
+  background: #eaf2ff;
+}
+
+.oe-status.failed {
+  color: #c34646;
+  background: #fff0f0;
+}
+
+/* 测评报告 */
+.oe-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #dce8fa;
+  border-radius: 10px;
+  background: #f0f6ff;
+  color: #5c6b85;
+}
+
+.oe-report-meta b {
+  margin-left: 6px;
+  color: #15213b;
+  font-weight: 600;
+}
+
+.oe-report-tag {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dbe9ff;
+  color: #0967f4;
+  font-size: 12px;
+}
+
+.oe-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.oe-stats > div {
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #0967f4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.oe-stats span {
+  display: block;
+  color: #6d7890;
+}
+
+.oe-stats strong {
+  display: block;
+  margin-top: 6px;
+  color: #15213b;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.oe-stats small {
+  display: block;
+  margin-top: 4px;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.oe-stats > div[data-tone="answered"] {
+  border-top-color: #20a27f;
+}
+
+.oe-stats > div[data-tone="unanswered"] {
+  border-top-color: #de7676;
+}
+
+.oe-report-table td {
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+
+.oe-report-empty {
+  color: #8a95a8;
+}
+
+/* 卡片 */
+.oe-card {
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.oe-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.oe-card-head h3 {
+  margin: 0;
+  color: #15213b;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.oe-desc {
+  margin: 4px 0 0;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.oe-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.oe-scope-count {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #0967f4;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.oe-card > .oe-tags,
+.oe-card > table,
+#oeTaskSummary {
+  margin-top: 16px;
+}
+
+.oe-card > .oe-table-scroll {
+  margin-top: 10px;
+}
+
+/* 表单 */
+.oe-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.oe-form-grid > label {
+  display: block;
+  min-width: 0;
+  color: #2b3850;
+}
+
+.oe-form-grid > label:only-child {
+  grid-column: 1 / -1;
+  max-width: 520px;
+}
+
+.ontology-evaluation-panel input:not([type="checkbox"]):not([type="file"]),
+.ontology-evaluation-panel select,
+.ontology-evaluation-panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 6px 0 0;
+  padding: 0 11px;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #15213b;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ontology-evaluation-panel textarea {
+  height: auto;
+  min-height: 64px;
+  padding: 8px 11px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.ontology-evaluation-panel input:focus,
+.ontology-evaluation-panel select:focus,
+.ontology-evaluation-panel textarea:focus {
+  outline: none;
+  border-color: #0967f4;
+  box-shadow: 0 0 0 3px rgba(9, 103, 244, 0.12);
+}
+
+.ontology-evaluation-panel input::placeholder,
+.ontology-evaluation-panel textarea::placeholder {
+  color: #a7b0bf;
+}
+
+.ontology-evaluation-panel input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #0967f4;
+  cursor: pointer;
+}
+
+.ontology-evaluation-panel input[hidden] {
+  display: none;
+}
+
+/* 本体对象范围：页内直接勾选 */
+.oe-scope {
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.oe-scope-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.oe-scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #67748a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.oe-scope-tab:hover {
+  color: #0967f4;
+}
+
+.oe-scope-tab.active {
+  border-bottom-color: #0967f4;
+  color: #0967f4;
+  font-weight: 600;
+}
+
+.oe-scope-tab-count {
+  min-width: 34px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f0f2f6;
+  color: #7b879b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+
+.oe-scope-tab.active .oe-scope-tab-count {
+  background: #e3eeff;
+  color: #0967f4;
+}
+
+.oe-scope-controls {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px 12px;
+}
+
+.oe-scope-controls input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.oe-scope-controls .oe-button {
+  flex: 0 0 auto;
+}
+
+.oe-scope-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 262px;
+  overflow: auto;
+  padding: 12px 16px 16px;
+  background: #f7f9fc;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d2df transparent;
+}
+
+.oe-scope .oe-scope-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #2b3850;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.oe-scope-item:hover {
+  border-color: #a9c8f7;
+}
+
+.oe-scope-item.selected {
+  border-color: #8bb9ff;
+  background: #f0f6ff;
+}
+
+.oe-scope-item:focus-within {
+  outline: 3px solid rgba(9, 103, 244, 0.14);
+  outline-offset: 1px;
+}
+
+.oe-scope-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oe-scope-text b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oe-scope-text small {
+  overflow: hidden;
+  color: #8a95a8;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oe-scope-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 28px 16px;
+  border: 1px dashed #d5dce7;
+  border-radius: 8px;
+  background: #fff;
+  color: #8a95a8;
+  text-align: center;
+}
+
+/* 示例数据与任务摘要 */
+.oe-case-table td {
+  vertical-align: top;
+}
+
+.oe-case-table textarea {
+  min-height: 60px;
+  margin-top: 0;
+}
+
+/* 示例数据上传区：与原型其他上传区保持一致 */
+.oe-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 14px;
+  padding: 26px 16px 16px;
+  border: 1.5px dashed #a7c7f4;
+  border-radius: 10px;
+  background: #f8fbff;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.oe-upload:hover,
+.oe-upload.dragging {
+  border-color: #0967f4;
+  background: #eef5ff;
+}
+
+.oe-upload[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.oe-upload-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #2b3850;
+  font: inherit;
+  cursor: pointer;
+}
+
+.oe-upload-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  background: #e8f2ff;
+  color: #0967f4;
+}
+
+.oe-upload-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oe-upload-trigger strong {
+  color: #2b3850;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.oe-upload-trigger i {
+  color: #0967f4;
+  font-style: normal;
+}
+
+.oe-upload-trigger small {
+  display: block;
+  margin-top: 4px;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.oe-upload-template {
+  margin-top: 10px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #0967f4;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.oe-upload-template:hover {
+  background: #e3eeff;
+}
+
+.oe-settings-summary {
+  display: flex;
+  gap: 14px;
+}
+
+.oe-settings-summary > div {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f7f9fc;
+}
+
+.oe-settings-summary span {
+  display: block;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.oe-settings-summary b {
+  display: block;
+  margin-top: 4px;
+  color: #15213b;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.oe-settings-tags {
+  margin-top: 14px;
+}
+
+/* 提示 */
+.oe-hint {
+  margin: 12px 0 0;
+  color: #8a95a8;
+  font-size: 12px;
+}
+
+.ontology-evaluation-panel p[role="alert"] {
+  margin: 12px 0 0;
+  color: #e34e5b;
+}
+
+.oe-hint:empty,
+.ontology-evaluation-panel p[role="alert"]:empty {
+  display: none;
+}
+
+.oe-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  z-index: 1;
+  max-width: min(520px, 80%);
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: rgba(21, 33, 59, 0.92);
+  color: #fff;
+  font-size: 13px;
+  transform: translateX(-50%);
+  animation: ontologyEvaluationFade 0.2s ease;
+}
+
+@keyframes ontologyEvaluationFade {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  .ontology-evaluation-panel {
+    width: 100vw;
+  }
+
+  .oe-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .oe-toolbar > .oe-button {
+    margin-bottom: 12px;
+  }
+
+  .oe-card-head {
+    flex-direction: column;
+  }
+
+  .oe-form-grid,
+  .oe-scope-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .oe-report-tag {
+    margin-left: 0;
+  }
+}

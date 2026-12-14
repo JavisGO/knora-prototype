@@ -199,7 +199,7 @@ button.kw-ver.kw-edge:hover { border-color: #8fb9fa; background: #fbfdff; }
 .kw-formgrid label { margin: 10px 0 6px; }
 .kw-formgrid label:first-child { grid-column: 1 / -1; }
 .kw-formrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 8px 0; align-items: start; }
-.kw-formrow.kw-refrow { grid-template-columns: 1.4fr 1.4fr 1fr; }
+.kw-formrow.kw-refrow { grid-template-columns: 1.4fr 1.4fr auto; }
 .kw-formrow .f-quote { grid-column: 1 / 3; min-height: 54px; }
 .kw-formrow input, .kw-formrow select, .kw-formrow textarea { border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 12px; outline-color: #0967f4; width: 100%; }
 

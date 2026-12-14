@@ -14,8 +14,8 @@ const uid = p => p + Math.random().toString(36).slice(2, 8) + Date.now().toStrin
 const params = new URLSearchParams(location.search);
 const isReader = !!document.getElementById('kwRoot');
 
-const STATUS = { 0: '草稿', 1: '审核中', 2: '已发布', 3: '已下架' };
-const STATUS_CLS = { 0: 'draft', 1: 'review', 2: 'published', 3: 'archived' };
+const STATUS = { 0: '草稿', 2: '已发布', 3: '已下架' };
+const STATUS_CLS = { 0: 'draft', 2: 'published', 3: 'archived' };
 const CATEGORIES = ['概念', '术语', '产品', '组织', '流程', '其他'];
 const MODELS = ['spotlight-v3（默认）', 'spotlight-v3-long（长文档）', 'demo-model（示例模型）'];
 const TASK_STATUS = { pending: '待执行', running: '执行中', succeeded: '已完成', canceled: '已取消', failed: '失败' };
@@ -121,7 +121,7 @@ function seed() {
   const mk = o => {
     const en = Object.assign({
       id: uid('we'), name: '', aliases: [], category: '概念', summary: '', content: '',
-      references: [], status: 2, rejectReason: '', sourceTaskId: '', versionNo: 1,
+      references: [], status: 2, sourceTaskId: '', versionNo: 1,
       createdBy: '张伟', updatedBy: '张伟', createTime: '2026-12-05 10:24', updateTime: '2026-12-05 10:24',
       relations: [], attributes: [], versions: [], deleted: false
     }, o);
@@ -205,7 +205,7 @@ function seed() {
       ]
     }),
     mk({
-      name: '渠道伙伴分级', category: '流程', sourceTaskId: 'T20261208003', status: 1,
+      name: '渠道伙伴分级', category: '流程', sourceTaskId: 'T20261208003', status: 0,
       summary: '按销售规模、服务能力与合规表现对渠道伙伴进行星级评定与动态调整。',
       updateTime: '2026-12-08 16:05',
       content: '## 评定维度\n- 销售规模：年度回款与目标达成率\n- 服务能力：认证工程师数量、备件覆盖率\n- 合规表现：市场秩序与投诉记录',
@@ -253,14 +253,26 @@ function seed() {
       createdBy: '李婷', createTime: '2026-12-08 15:30', finishTime: '2026-12-08 15:47', error: ''
     }
   ];
-  return { meta: { createTime: '2026-12-05 10:02' }, service: { enabled: false, endpoint: '' }, entries, tasks };
+  return { meta: { createTime: '2026-12-05 10:02' }, entries, tasks };
 }
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(stateKey));
     if (s && Array.isArray(s.entries)) {
-      if (!s.service) s.service = { enabled: false, endpoint: '' };
+      const legacyReview = s.entries.some(e => {
+        if (!e) return false;
+        if (e.status === 1) return true;
+        return Array.isArray(e.versions) && e.versions.some(v => v && v.status === 1);
+      });
+      if (legacyReview) {
+        s.entries.forEach(e => {
+          if (!e) return;
+          if (e.status === 1) { e.status = 0; e.rejectReason = ''; }
+          if (Array.isArray(e.versions)) e.versions.forEach(v => { if (v && v.status === 1) v.status = 0; });
+        });
+        persist(s);
+      }
       return s;
     }
   } catch { /* 重新初始化 */ }
@@ -334,7 +346,7 @@ function save() {
 
 /* ==================== 渲染骨架 ==================== */
 
-const TABS = [['home', '首页'], ['tasks', '蒸馏任务'], ['entries', '词条管理'], ['service', 'MCP 服务']];
+const TABS = [['home', '首页'], ['tasks', '蒸馏任务'], ['entries', '词条管理']];
 const requestedView = params.get('view') === 'distill' ? 'tasks' : params.get('view');
 let view = TABS.some(([key]) => key === requestedView) ? requestedView : 'home';
 let entryFilters = { keyword: '', status: 'all', category: 'all', task: 'all' };
@@ -359,7 +371,6 @@ function render() {
   if (view === 'home') renderHome();
   else if (view === 'entries') renderEntries();
   else if (view === 'tasks') renderTasks();
-  else renderService();
   if (activeDrawer && activeDrawer.kind === 'entry') openEntryDrawer(activeDrawerId, false);
   if (activeDrawer && activeDrawer.kind === 'task') openTaskDrawer(activeDrawerId, false);
 }
@@ -386,7 +397,6 @@ function stats() {
     total: es.length,
     published: es.filter(e => e.status === 2).length,
     draft: es.filter(e => e.status === 0).length,
-    inReview: es.filter(e => e.status === 1).length,
     weeklyNew: es.filter(e => e.status === 2 && weekNew(entryPublishedAt(e))).length
   };
 }
@@ -405,9 +415,8 @@ function renderHome() {
   const batches = {};
   es.forEach(e => {
     if (!e.sourceTaskId) return;
-    const b = batches[e.sourceTaskId] = batches[e.sourceTaskId] || { total: 0, inReview: 0, last: e.updateTime };
+    const b = batches[e.sourceTaskId] = batches[e.sourceTaskId] || { total: 0, last: e.updateTime };
     b.total++;
-    if (e.status === 1) b.inReview++;
     if (e.updateTime > b.last) b.last = e.updateTime;
   });
   const batchRows = Object.entries(batches)
@@ -416,7 +425,7 @@ function renderHome() {
       const t = taskById(id);
       return '<button class="kw-batch" data-open-task="' + esc(id) + '">'
         + '<strong>' + esc(t ? t.name : id) + '</strong><span class="kw-muted">' + esc(id) + '</span>'
-        + '<em>' + b.total + ' 个词条 · 审核中 ' + b.inReview + ' · ' + esc(b.last) + '</em></button>';
+        + '<em>' + b.total + ' 个词条 · 更新于 ' + esc(b.last) + '</em></button>';
     }).join('') || '<p class="kw-muted">暂无蒸馏批次</p>';
   const card = (e, timeLabel) => '<button class="kw-rowitem" data-open-entry="' + esc(e.id) + '">'
     + '<div class="kw-rowitem-main"><strong>' + esc(e.name) + '</strong>'
@@ -430,7 +439,6 @@ function renderHome() {
     + '<div class="kw-stat"><b>' + st.total + '</b><span>词条总数</span></div>'
     + '<div class="kw-stat"><b>' + st.published + '</b><span>已发布</span></div>'
     + '<div class="kw-stat"><b>' + st.draft + '</b><span>草稿</span></div>'
-    + '<div class="kw-stat"><b>' + st.inReview + '</b><span>审核中</span></div>'
     + '<div class="kw-stat"><b>' + st.weeklyNew + '</b><span>本周新增发布</span></div>'
     + '</div>'
     + '<div class="kw-grid2">'
@@ -647,7 +655,7 @@ function entryDrawerHtml(en) {
   else if (active === 'refs') body = en.references.map(r =>
     '<div class="kw-ref"><strong>' + esc(r.docName) + '</strong>'
     + '<div class="kw-bc">' + r.breadcrumb.map(esc).join(' / ') + '</div>'
-    + '<blockquote>' + esc(r.quote) + '</blockquote><span class="kw-muted">' + esc(r.segmentId) + '</span></div>').join('')
+    + '<blockquote>' + esc(r.quote) + '</blockquote></div>').join('')
     || '<p class="kw-muted">暂无引用溯源</p>';
   else if (active === 'vers') body = vers.map(v =>
     '<div class="kw-ver"><b>V' + v.no + '</b><span>' + statusChip(v.status) + '</span>'
@@ -674,9 +682,7 @@ function entryDrawerHtml(en) {
   }
   const actions = [];
   if (en.status === 0) {
-    actions.push(['submit', '提交审核', ''], ['publish', '直接发布', 'ghost'], ['edit', '编辑', 'ghost'], ['del', '删除', 'danger']);
-  } else if (en.status === 1) {
-    actions.push(['approve', '审核通过', ''], ['reject', '驳回', 'ghost'], ['del', '删除', 'danger']);
+    actions.push(['publish', '发布', ''], ['edit', '编辑', 'ghost'], ['del', '删除', 'danger']);
   } else if (en.status === 2) {
     actions.push(['unpublish', '下架', 'ghost'], ['edit', '编辑', ''], ['del', '删除', 'danger']);
   } else {
@@ -684,7 +690,6 @@ function entryDrawerHtml(en) {
   }
   return '<header class="kw-drawer-head"><div><h2>' + esc(en.name) + '</h2>' + statusChip(en.status) + '</div>'
     + '<button class="kw-btn-sm" data-kw-drawer-close>关闭</button></header>'
-    + (en.status === 0 && en.rejectReason ? '<div class="kw-reject">驳回意见：' + esc(en.rejectReason) + '</div>' : '')
     + '<div class="kw-drawer-body">' + entryMeta(en)
     + '<nav class="kw-subtabs">' + tabs.map(([k, l]) =>
       '<button data-tab="' + k + '" class="' + (active === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav>'
@@ -725,20 +730,12 @@ function entryAct(id, act) {
     en.versions.push({ no: en.versionNo, time: en.updateTime, by: en.updatedBy, note, status: en.status });
   };
   const stamp = () => { en.updatedBy = '当前用户'; en.updateTime = nowStr(); };
-  if (act === 'submit') {
-    stamp(); en.status = 1; en.rejectReason = ''; snap('提交审核');
-    save(); toast('已提交审核');
-  } else if (act === 'approve') {
-    stamp(); en.status = 2; snap('审核通过发布');
-    save(); toast('审核通过，词条已发布');
-  } else if (act === 'publish') {
-    stamp(); en.status = 2; snap('直接发布（免审）');
+  if (act === 'publish') {
+    stamp(); en.status = 2; snap('发布');
     save(); toast('词条已发布');
   } else if (act === 'unpublish') {
     stamp(); en.status = 3; snap('下架');
     save(); toast('词条已下架');
-  } else if (act === 'reject') {
-    rejectDialog(en);
   } else if (act === 'edit') {
     openEntryForm(en, { returnToDraft: en.status === 3 });
   } else if (act === 'del') {
@@ -747,22 +744,6 @@ function entryAct(id, act) {
       closeActiveDrawer(); save(); toast('词条已删除');
     });
   }
-}
-
-function rejectDialog(en) {
-  const d = dialog('驳回词条', '<label>驳回意见（必填）</label><textarea id="kwReject" placeholder="说明需要修改的内容，例如补充引用来源、修正分类。"></textarea><p class="kw-error" role="alert"></p>',
-    '<button data-kw-close>取消</button><button class="kw-btn" id="kwRejectOk">确认驳回</button>');
-  d.querySelector('#kwRejectOk').onclick = () => {
-    const c = d.querySelector('#kwReject').value.trim();
-    if (!c) { d.querySelector('.kw-error').textContent = '请填写驳回意见'; return; }
-    en.updatedBy = '当前用户';
-    en.updateTime = nowStr();
-    en.status = 0;
-    en.rejectReason = c;
-    en.versionNo++;
-    en.versions.push({ no: en.versionNo, time: en.updateTime, by: en.updatedBy, note: '驳回退回：' + c, status: 0 });
-    d.close(); save(); toast('已驳回，词条退回草稿');
-  };
 }
 
 function confirmDialog(title, tip, onOk) {
@@ -831,7 +812,7 @@ function openEntryForm(en, options = {}) {
       docName: row.querySelector('.f-doc').value,
       breadcrumb: row.querySelector('.f-bc').value.split('/').map(s => s.trim()).filter(Boolean),
       quote: row.querySelector('.f-quote').value.trim(),
-      segmentId: row.querySelector('.f-seg').value.trim() || 'seg-' + uid('')
+      segmentId: row.dataset.seg || 'seg-' + uid('')
     })).filter(r => r.docName);
     const collectRel = () => [...d.querySelectorAll('#kwRelRows .kw-formrow')].map(row => ({
       id: uid('r'),
@@ -859,7 +840,7 @@ function openEntryForm(en, options = {}) {
     if (isNew) {
       const now = nowStr();
       const created = {
-        id: uid('we'), status: 0, rejectReason: '', sourceTaskId: '', versionNo: 1,
+        id: uid('we'), status: 0, sourceTaskId: '', versionNo: 1,
         createdBy: '当前用户', updatedBy: '当前用户', createTime: now, updateTime: now,
         deleted: false, versions: [{ no: 1, time: now, by: '当前用户', note: '人工创建', status: 0 }],
         _tab: 'content', ...payload
@@ -882,10 +863,9 @@ function openEntryForm(en, options = {}) {
 
 function refRowHtml(r) {
   const docs = enabledDocs();
-  return '<div class="kw-formrow kw-refrow">'
+  return '<div class="kw-formrow kw-refrow" data-seg="' + esc(r.segmentId || '') + '">'
     + '<select class="f-doc">' + (docs.length ? docs : [r.docName || '示例文档.docx']).map(n => '<option' + (r.docName === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>'
     + '<input class="f-bc" placeholder="章节路径，用 / 分隔" value="' + esc(r.breadcrumb.join(' / ')) + '">'
-    + '<input class="f-seg" placeholder="片段ID（可留空自动生成）" value="' + esc(r.segmentId || '') + '">'
     + '<textarea class="f-quote" placeholder="原文引用">' + esc(r.quote) + '</textarea>'
     + '<button class="kw-btn-sm danger" data-del-row>删除</button></div>';
 }
@@ -980,8 +960,7 @@ function openTaskForm() {
     + '</div>'
     + '<div class="kw-note">管线流程：范围解析 → 文档枚举 → 候选发现 → 词条蒸馏 → 结果写回。完成后词条以草稿写入，需人工校对发布。</div>'
     + '<p class="kw-error" role="alert"></p>',
-    '<button class="kw-btn ghost" id="kwSuggest">候选预览</button><button data-kw-close>取消</button><button class="kw-btn" id="kwCreateTask">创建任务</button>');
-  d.querySelector('#kwSuggest').onclick = () => suggestPreview();
+    '<button data-kw-close>取消</button><button class="kw-btn" id="kwCreateTask">创建任务</button>');
   d.querySelector('#kwCreateTask').onclick = () => {
     const name = d.querySelector('#kwTName').value.trim();
     const picked = [...d.querySelectorAll('.kw-scopebox input:checked')].map(c => c.value);
@@ -1001,16 +980,6 @@ function openTaskForm() {
     d.close(); save(); toast('蒸馏任务已创建，等待调度');
     simulateTask(id);
   };
-}
-
-function suggestPreview() {
-  const picks = POOL.slice(0, 6).map(([name, cat], i) => ({ name, cat, docs: 2 + (i % 3), score: 88 - i * 6 }));
-  dialog('候选预览（不落库）',
-    '<p class="kw-muted">候选预览为单次模型调用结果，仅用于确认候选方向，不会写入词条。</p>'
-    + '<table class="kw-table"><thead><tr><th>候选词条</th><th>分类</th><th>覆盖文档数</th><th>重要性</th></tr></thead><tbody>'
-    + picks.map(p => '<tr><td><strong>' + esc(p.name) + '</strong></td><td>' + esc(p.cat) + '</td><td>' + p.docs + ' 篇</td><td>' + p.score + '</td></tr>').join('')
-    + '</tbody></table>',
-    '<button data-kw-close>关闭</button>');
 }
 
 function simulateTask(id) {
@@ -1061,17 +1030,17 @@ function writeBack(t) {
     state.entries.unshift({
       id: uid('we'), name, aliases: [], category: cat,
       summary: '由蒸馏任务 ' + t.id + ' 生成的草稿词条，需人工校对后发布。',
-      content: '## 摘要说明\n本词条由蒸馏任务自动生成，正文内容需人工结合引用来源校对补充。\n\n## 引用要求\n- 保留来源文档章节路径\n- 校对原文引用与片段ID',
+      content: '## 摘要说明\n本词条由蒸馏任务自动生成，正文内容需人工结合引用来源校对补充。\n\n## 引用要求\n- 保留来源文档章节路径\n- 校对原文引用与章节路径',
       references: Array.from({ length: Math.max(1, t.minEvidence) }, (_, refIdx) => {
         const docName = docs[(created + refIdx) % (docs.length || 1)] || '示例文档.docx';
         return {
           docName,
           breadcrumb: ['待校对', '章节待补充 ' + (refIdx + 1)],
-          quote: '待校对：请结合原文核对引用内容与片段ID。',
+          quote: '待校对：请结合原文核对引用内容。',
           segmentId: 'seg-' + uid('')
         };
       }),
-      status: 0, rejectReason: '', sourceTaskId: t.id, versionNo: 1,
+      status: 0, sourceTaskId: t.id, versionNo: 1,
       createdBy: t.createdBy, updatedBy: t.createdBy, createTime: now, updateTime: now,
       relations: created ? [{
         id: uid('r'), target: anchor.name, type: 'related', relation: '关联', state: 'pending'
@@ -1144,71 +1113,6 @@ function bindEntryDrawer(en, d) {
   d.panel.querySelector('[data-kw-drawer-close]').onclick = d.close;
   d.panel.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { en._tab = b.dataset.tab; refreshEntryDrawer(en); });
   d.panel.querySelectorAll('[data-act]').forEach(b => b.onclick = () => entryAct(en.id, b.dataset.act));
-}
-
-/* ==================== MCP 服务 ==================== */
-
-function renderService() {
-  const sec = document.getElementById('kwSection');
-  const svc = state.service;
-  const svcEndpoint = 'https://mcp.example.com/wiki/' + kbId;
-  const cfg = JSON.stringify({
-    mcpServers: {
-      ['wiki-' + kbId]: {
-        url: svcEndpoint,
-        headers: { 'app-token': '{API密钥}' },
-        'allowed-tools': ['wiki.search', 'wiki.get']
-      }
-    }
-  }, null, 2);
-  const svcCards = [
-    ['服务标识', 'wiki-' + kbId],
-    ['服务地址', svcEndpoint],
-    ['鉴权方式', 'app-token（平台下发）'],
-    ['数据范围', '当前知识库'],
-    ['可见词条', '仅已发布词条'],
-    ['调用权限', '只读，禁止修改']
-  ];
-  sec.innerHTML =
-    '<section class="kw-panel">'
-    + '<div class="kw-panel-h"><div><h3>MCP 服务</h3><p class="kw-muted">面向智能体提供当前知识库 Wiki 的只读检索与详情获取能力。</p></div>'
-    + '<label class="kw-switch"><input type="checkbox" id="kwSvcOn" ' + (svc.enabled ? 'checked' : '') + '><span>' + (svc.enabled ? '已启用' : '已停用') + '</span></label></div>'
-    + '<div class="kw-svc-state ' + (svc.enabled ? 'is-on' : 'is-off') + '">'
-    + '<strong>' + (svc.enabled ? '服务已启用' : '服务已停用') + '</strong>'
-    + '<span>' + (svc.enabled ? '智能体可以调用下方工具访问当前知识库 Wiki。' : '停用期间，智能体无法调用 Wiki 工具。') + '</span>'
-    + '</div>'
-    + '<div class="kw-svc-grid">'
-    + svcCards.map(card => '<div class="kw-info"><small>' + esc(card[0]) + '</small><b>' + esc(card[1]) + '</b></div>').join('')
-    + '</div>'
-    + '</section>'
-    + '<section class="kw-panel">'
-    + '<div class="kw-panel-h"><h3>工具列表</h3><span class="kw-mini">2 个工具</span></div>'
-    + '<div class="kw-tool-grid">'
-    + '<article class="kw-tool-card"><header><strong>wiki.search</strong><span class="kw-mini">检索</span></header>'
-    + '<p>按关键词与语义检索已发布词条，返回名称、别名、分类、摘要。</p>'
-    + '<div class="kw-tool-meta"><span class="kw-mini">入参：检索词</span><span class="kw-mini">可选：返回数量</span></div></article>'
-    + '<article class="kw-tool-card"><header><strong>wiki.get</strong><span class="kw-mini">详情</span></header>'
-    + '<p>按词条 ID 获取详情，包含正文、引用溯源与关系边。</p>'
-    + '<div class="kw-tool-meta"><span class="kw-mini">入参：词条 ID</span><span class="kw-mini">返回：完整详情</span></div></article>'
-    + '</div>'
-    + '</section>'
-    + '<section class="kw-panel">'
-    + '<details class="kw-collapse"><summary>连接配置（示意）<small>查看 MCP 客户端接入参数</small></summary>'
-    + '<div class="kw-collapse-body"><pre class="kw-code" id="kwSvcCfg">' + esc(cfg) + '</pre>'
-    + '<div class="kw-collapse-actions"><button class="kw-btn ghost" id="kwCopyCfg">复制连接配置</button></div></div></details>'
-    + '<div class="kw-note">配置为原型示意，未接通真实 MCP 服务；实际部署时 URL 与密钥由平台下发。</div>'
-    + '</section>';
-  sec.querySelector('#kwSvcOn').onchange = e => {
-    state.service.enabled = e.target.checked;
-    persist(state);
-    toast(e.target.checked ? 'MCP 服务已启用' : 'MCP 服务已停用');
-    renderService();
-  };
-  sec.querySelector('#kwCopyCfg').onclick = () => {
-    navigator.clipboard?.writeText(cfg).then(
-      () => toast('已复制连接配置'),
-      () => toast('复制失败，请手动选择文本复制'));
-  };
 }
 
 /* ==================== 管理页入口 ==================== */

@@ -1,0 +1,228 @@
+/* Document Rename Modal & Row Indicators */
+
+.dm-approval-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.dm-online-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  border: 1px solid #d8b4fe;
+  color: #7e22ce;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.pr2-row-menu button.dm-rename-disabled,
+.pr2-row-menu button[disabled].dm-rename-disabled {
+  color: #98a2b3 !important;
+  opacity: 0.65;
+  cursor: not-allowed !important;
+  background: transparent !important;
+}
+
+.dm-rename-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 25, 45, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.dm-rename-modal {
+  width: min(520px, 94vw);
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 24px 68px rgba(15, 28, 56, 0.25);
+  color: #1e2d45;
+}
+
+.dm-rename-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid #e7edf5;
+}
+
+.dm-rename-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #16243b;
+}
+
+.dm-rename-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #718096;
+}
+
+.dm-rename-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: #f3f6fa;
+  color: #5b6c84;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dm-rename-body {
+  padding: 18px 22px 20px;
+}
+
+.dm-rename-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f3e56;
+}
+
+.dm-rename-counter {
+  font-size: 12px;
+  font-weight: 400;
+  color: #7b899e;
+}
+
+.dm-rename-counter.over {
+  color: #d92d20;
+  font-weight: 600;
+}
+
+.dm-rename-input-group {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #cfd9e6;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dm-rename-input-group:focus-within {
+  border-color: #0967f4;
+  box-shadow: 0 0 0 3px rgba(9, 103, 244, 0.12);
+}
+
+.dm-rename-input-group.invalid {
+  border-color: #e53935;
+  box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.12);
+}
+
+.dm-rename-input-group input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  color: #16243b;
+  background: #fff;
+}
+
+.dm-rename-ext {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1px solid #dde5f0;
+  background: #f4f6fa;
+  color: #5d6e85;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+  cursor: not-allowed;
+}
+
+.dm-rename-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #74849a;
+  line-height: 1.5;
+}
+
+.dm-rename-error {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #c62828;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dm-rename-error[hidden] {
+  display: none;
+}
+
+.dm-rename-sync-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f6f9fe;
+  border: 1px solid #e1ebf9;
+  font-size: 12px;
+  color: #4f627e;
+  line-height: 1.55;
+}
+
+.dm-rename-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid #e7edf5;
+  background: #fafcff;
+}
+
+.dm-rename-btn {
+  height: 36px;
+  padding: 0 18px;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  background: #fff;
+  color: #415169;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dm-rename-btn.primary {
+  border-color: #0967f4;
+  background: #0967f4;
+  color: #fff;
+}
+
+.dm-rename-btn.primary:hover {
+  background: #0759d6;
+}

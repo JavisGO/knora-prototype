@@ -20,7 +20,7 @@
     const chosen=new Set();let query='',tag='';const collapsed=new Set();
     function picker(){
       const tags=[...new Set(rows.flatMap(m=>m.tags))];
-      const mask=modal('批量发布','<p class="op-note">'+(P.personal()?'选择需要发布的实体、关系、事件。':'步骤 1 / 2 · 选择实体、关系、事件；下一步沿用空间发布与审批设置。')+'</p><div class="ogp-filters"><input data-search placeholder="搜索实体、关系、事件" value="'+esc(query)+'"><select data-tag><option value="">全部标签</option>'+tags.map(t=>'<option '+(t===tag?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div><div class="ogp-tree"></div><p class="ogp-error" role="alert"></p>','<span data-count></span><button class="btn" data-close>取消</button><button class="btn" data-graph>发布到图分析</button><button class="btn primary" data-publish>'+(P.personal()?'发布':'下一步：发布')+'</button>');
+      const mask=modal('批量发布','<p class="op-note">'+(P.personal()?'选择需要发布的实体、关系、事件。':'选择实体、关系、事件；下一步确认版本差异与影响，再进行发布设置。')+'</p><div class="ogp-filters"><input data-search placeholder="搜索实体、关系、事件" value="'+esc(query)+'"><select data-tag><option value="">全部标签</option>'+tags.map(t=>'<option '+(t===tag?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div><div class="ogp-tree"></div><p class="ogp-error" role="alert"></p>','<span data-count></span><button class="btn" data-close>取消</button><button class="btn" data-graph>发布到图分析</button><button class="btn primary" data-publish>'+(P.personal()?'发布':'下一步：发布')+'</button>');
       const editable=m=>P.personal()||P.canEdit(m);
       const filtered=()=>rows.filter(m=>(!query||(m.name+' '+m.api).toLowerCase().includes(query.toLowerCase()))&&(!tag||m.tags.includes(tag)));
       function sync(){
