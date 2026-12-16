@@ -120,3 +120,35 @@
 #approvalNotificationPop:has(.op-publication-notice) { width: 520px; max-width: 90vw; max-height: 75vh; overflow-y: auto; }
 .approval-v2-card-icon.ontology { background: #edf1ff; color: #5b67c7; }
 .approval-v2-card-main > .approval-ontology-summary { max-height: none; -webkit-line-clamp: unset; }
+
+/* Project model state and member-only data access. */
+#ontologyModulePage .om-card .op-card-meta[data-space] { white-space: normal; line-height: 1.5; margin: 4px 0; padding: 3px 6px; color: #956019; background: #fff7e8; font-size: 11px; }
+#ontologyModulePage .om-card .op-card-meta[data-space="true"] { background: #edf5ff; color: #2962af; }
+#ontologyModulePage .om-grid[data-view="list"] .om-card:has(.op-card-meta) .om-card-actions { flex-wrap: wrap; margin: 0; padding-right: 6px; gap: 4px; }
+#ontologyModulePage .om-card-actions [data-oac-space-publish]:disabled, .op-project-grant button:disabled, [data-batch-publish]:disabled { opacity: .45; cursor: not-allowed; }
+#ontologyModulePage .om-card-actions [data-op-grant][hidden], #ontologyModulePage .om-card-actions [data-oac-space-publish][hidden], #ontologyModulePage [data-batch-publish][hidden] { display: none !important; }
+.op-dialog.op-project-grant { width: 1080px; }
+.op-project-grant > main { padding-top: 4px; min-height: min(470px, 54vh); }
+.op-project-grant .op-note { color: #456999; background: #eff6ff; }
+.op-grant-tabs { display: flex; gap: 26px; border-bottom: 1px solid #e5eaf1; margin-bottom: 18px; }
+.op-grant-tabs button, .op-project-grant td button { background: transparent; font: inherit; color: #45607d; border: none; padding: 10px 0; cursor: pointer; }
+.op-grant-tabs button.active { color: #1765dd; border-bottom: 2px solid currentColor; }
+.op-grant-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+.op-grant-grid > section { border: 1px solid #e1e7f0; border-radius: 12px; padding: 0 16px 12px; min-width: 0; }
+.op-grant-grid > section > h3:first-child { padding-bottom: 12px; border-bottom: 1px solid #edf0f6; }
+.op-project-grant table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.op-project-grant :is(th,td) { padding: 9px; border-bottom: 1px solid #edf1f6; }
+.op-project-grant th { background: #f7f9fc; }
+.op-project-grant td button { color: #1765dd; padding: 0 8px 0 0; }
+.op-project-grant td [data-revoke] { color: #df4454; }
+.op-project-grant summary { cursor: pointer; color: #1765dd; }
+.op-project-grant input { accent-color: #1765dd; }
+.op-grant-filter { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.op-grant-filter :is(select,input), .op-member-search { padding: 8px 12px; border: 1px solid #dfe6f0; border-radius: 7px; font: inherit; color: inherit; min-width: 0; flex: 1; }
+.op-member-search { margin-bottom: 15px; }
+.op-grant-fields { max-height: 162px; overflow: auto; }
+.op-grant-fields label { display: flex; align-items: center; gap: 8px; padding: 6px; border-bottom: 1px solid #edf1f6; cursor: pointer; }
+.op-grant-grid small { color: #74849b; }
+.op-grant-grid .op-field { margin: 12px 0; }
+.op-grant-grid textarea { min-height: 54px; }
+@media (max-width: 860px) { .op-grant-grid { grid-template-columns: 1fr; } }

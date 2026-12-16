@@ -60,7 +60,7 @@
       const api = card.querySelector('.om-api')?.textContent.trim();
       existing.add(api);
       const saved = records[api];
-      if (!saved) continue;
+      if (!saved || card.dataset.opId) continue;
       const title = card.querySelector('h3');
       if (title && title.textContent !== saved.name) title.textContent = saved.name;
       const desc = card.querySelector('.om-linkline span');
@@ -82,9 +82,10 @@
   }
 
   function open(card,options={}) {
-    const readOnly=!!options.readOnly,model=options.model;
+    const readOnly=!!options.readOnly,publication=window.KnoraOntologyPublication;
+    let model=options.model||(card&&publication?.modelForCard(card,'relation'));
     const originalApi = card?.querySelector('.om-api')?.textContent.trim();
-    const records = model ? {} : read();
+    const records = model?.draft||model?.definition ? {} : read();
     const [subject, object] = (model?.sourceApi?[model.sourceApi,model.targetApi]:endpoints[originalApi]) || ['service_ticket', 'customer_profile'];
     if(model)window.KnoraOntologyPublication.catalog().filter(m=>[subject,object].includes(m.api)).forEach(m=>entities[m.api]=m.name);
     const draft = {name: card?.querySelector('h3')?.textContent || '', api: originalApi || '',
@@ -259,7 +260,7 @@
       <span role="status" data-relation-status></span><button type="button" class="btn" data-relation-action="save">保存</button>
       <button type="button" class="btn" data-relation-action="return">保存并返回</button>
       <button type="button" class="btn" data-relation-action="cancel">取消</button>
-      <button type="button" class="btn primary" data-relation-action="${step < 3 ? 'next">保存并下一步' : 'publish">保存并发布'}</button></footer>`;
+      <button type="button" class="btn primary" data-relation-action="${step < 3 ? 'next">保存并下一步' : 'publish">'+(model?.version?'更新模型':'创建模型')}</button></footer>`;
       form.classList.toggle('osp-readonly',readOnly);
       if(readOnly){form.querySelectorAll('input,select,textarea,button:not([data-relation-step]):not([data-relation-action=cancel]):not([data-relation-action=prev])').forEach(el=>el.disabled=true);form.querySelector('.entity-designer-crumb b').textContent='查看关系【'+draft.name+'】';}
       updateCondition();
@@ -314,7 +315,10 @@
       try {
         if (draft.saved && draft.saved !== api) delete all[draft.saved];
         const {saved: previous, ...record} = saved;
-        if(model)window.KnoraOntologyPublication.saveModelConfiguration(model,record);
+        if(publication){
+          if(!model)model={id:[publication.project(),'relation',api].join(':'),type:'relation',api,name:record.name,ownerProject:publication.project(),projectName:document.getElementById('currentProjectName')?.textContent,ownerPath:publication.projectPath(),target:publication.target(publication.projectPath()),status:'草稿',version:0};
+          publication.saveModelConfiguration(model,record);
+        }
         else localStorage.setItem(storageKey(), JSON.stringify({...all, [api]: record}));
       } catch { status.textContent = '浏览器无法保存配置'; return; }
       Object.assign(draft, saved, {saved: api});
