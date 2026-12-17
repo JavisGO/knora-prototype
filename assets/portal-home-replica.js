@@ -126,12 +126,47 @@ function fileRow(id,metaLeft,right,extra){var d=DOCS[id];return '<a class="hr-ro
 function card(title,aside,inner){return '<section class="hr-card"><header><h3>'+title+'</h3>'+(aside||'')+'</header><div class="hr-card-body">'+inner+'</div></section>'}
 function link2(text,href){return '<a class="hr-link" href="'+href+'">'+text+ico('right')+'</a>'}
 function approval(name,meta,status){return '<a class="hr-row" href="portal-mine.html"><span class="hr-aicon">'+ico('filter')+'</span><span class="hr-rbody"><span class="hr-rtitle">'+esc(name)+'</span><span class="hr-rmeta"><span>'+esc(meta)+'</span></span></span><span class="hr-tag hr-tag-pending">'+status+'</span></a>'}
+/* 知识文档合集卡：与工作台合集 Tab 同源（同一份标签/关联数据与可见性过滤，固定陈宇视角），不另造数据 */
+function collectionEntries(){
+  var DM=window.KnoraDocMgmt,KT=window.KnoraTags;
+  if(!DM||!KT||!KT.db||!Array.isArray(KT.db.tags))return [];
+  var v=DM.getViewer('chenyu');
+  return KT.db.tags.filter(function(t){
+    if(typeof KT.permission!=='function')return true;
+    try{return KT.permission('标签',t.name,v.name)!=='none'}catch(e){return true}
+  }).map(function(t){
+    var docs=DM.getVisibleDocsForTags([t.name],v),latest='';
+    docs.forEach(function(d){if(d.updated&&d.updated>latest)latest=d.updated});
+    return {name:t.name,path:(t.subset||'未分组')+' / '+t.name,count:docs.length,latest:latest};
+  }).filter(function(e){return e.count&&e.latest})
+    .sort(function(a,b){return a.latest<b.latest?1:a.latest>b.latest?-1:0})
+    .slice(0,3);
+}
+function collectionsCard(){
+  var entries=collectionEntries();
+  if(!entries.length)return '';
+  var inner='<div data-prd="portal-home.collections-list" data-prd-name="合集条目列表">'+
+    entries.map(function(e){
+      return '<a class="hr-row" href="portal-mine.html?tab=collections&tag='+encodeURIComponent(e.name)+'">'+
+        '<span class="hr-ficon">'+ico('tags')+'</span>'+
+        '<span class="hr-rbody">'+
+          '<span class="hr-rtitle" title="'+esc(e.path)+'">'+esc(e.path)+'</span>'+
+          '<span class="hr-rmeta"><span>'+e.count+' 篇文档</span><span>'+esc(e.latest)+' 更新</span></span>'+
+        '</span></a>';
+    }).join('')+'</div>';
+  return '<section class="hr-card" data-prd="portal-home.collections-card" data-prd-name="知识文档合集卡片">'+
+    '<header><h3>知识文档合集</h3>'+
+    '<a class="hr-link" data-prd="portal-home.collections-view-all" data-prd-name="查看全部合集" href="portal-mine.html?tab=collections">查看全部'+ico('right')+'</a>'+
+    '</header><div class="hr-card-body">'+inner+'</div></section>';
+}
 function cards(){
   var sp=space();
-  return '<div class="hr-grid hr-grid3">'+
+  var collections=collectionsCard();
+  return '<div class="hr-grid '+(collections?'hr-grid4':'hr-grid3')+'">'+
    card('最新知识','',fileRow('doc-guide',sp,'','3 天前更新')+fileRow('doc-playbook',sp,'','3 天前更新')+fileRow('doc-risk',sp,'','3 天前更新'))+
    card('最热知识','<span class="hr-aside">近 30 天浏览</span>',fileRow('doc-risk',sp,'<span class="hr-views">'+ico('eye')+'12</span>','3 天前更新')+fileRow('doc-report',sp,'<span class="hr-views">'+ico('eye')+'8</span>','5 天前更新'))+
    card('我的收藏',link2('管理收藏','portal-mine.html'),fileRow('doc-risk',sp,'','')+fileRow('doc-channel',sp,'',''))+
+   collections+
   '</div><div class="hr-grid hr-grid2">'+
    card('最近使用',link2('查看全部','portal-mine.html'),fileRow('doc-report',sp,'<span class="hr-time">11-10 18:37</span>','')+fileRow('doc-playbook',sp,'<span class="hr-time">11-09 10:12</span>',''))+
    card('我的审批待办',link2('进入审批','portal-mine.html'),approval('客户运营制度资源发布申请','3 份文档 · 市场营销域','待审批')+approval('客户风险数据表分配申请','2 张数据表 · 客户运营部','待审批'))+

@@ -422,11 +422,20 @@ body.home-replica #content {
 .hr-grid3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.hr-grid4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .hr-grid2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+@container (max-width: 1279px) {
+  .hr-grid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container (max-width: 1023px) {
   .hr-grid3,
+  .hr-grid4,
   .hr-grid2 {
     grid-template-columns: minmax(0, 1fr);
   }

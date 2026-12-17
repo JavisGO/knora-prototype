@@ -4584,12 +4584,14 @@
       document.addEventListener("click", function (e) {
         if (
           !e.target.closest("#homeScopeTrigger") &&
-          !e.target.closest("#homeScopeMenu")
+          !e.target.closest("#homeScopeMenu") &&
+          document.getElementById("homeScopeMenu")
         )
           document.getElementById("homeScopeMenu").classList.remove("show");
         if (
           !e.target.closest("#homeTypeTrigger") &&
-          !e.target.closest("#homeTypeMenu")
+          !e.target.closest("#homeTypeMenu") &&
+          document.getElementById("homeTypeMenu")
         )
           document.getElementById("homeTypeMenu").classList.remove("show");
       });
@@ -4920,6 +4922,22 @@
             setMineTab(b.dataset.mineTab);
           };
         });
+      // 页签深链：?tab=页签名 打开即切换（agent/action/collections 等脚本注入的页签
+      // 会在加载后出现，这里短暂重试等待；已激活的不再点击，避免把深链定位重置掉）
+      var requestedMineTab = new URLSearchParams(location.search).get("tab");
+      if (requestedMineTab && /^[a-zA-Z0-9-]+$/.test(requestedMineTab)) {
+        var mineTabTries = 0;
+        (function findMineTab() {
+          var btn = document.querySelector(
+            '#mineTabs [data-mine-tab="' + requestedMineTab + '"]',
+          );
+          if (btn) {
+            if (!btn.classList.contains("active")) btn.click();
+            return;
+          }
+          if (mineTabTries++ < 40) setTimeout(findMineTab, 100);
+        })();
+      }
       document.querySelectorAll("[data-mine-types]").forEach(function (group) {
         group.onclick = function (e) {
           var b = e.target.closest("[data-mine-type]");
