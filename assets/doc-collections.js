@@ -1,24 +1,23 @@
-/* 知识文档合集（1218）：复用标签体系逻辑聚合跨空间文档的「左树右表」共享组件，外加两个页面入口。
+/* 知识文档合集（1218）：复用标签体系逻辑聚合跨空间文档的「左树右表」共享组件，唯一入口挂在工作台。
  *
- * 共享组件：KnoraDocCollections.mount(container, { mode, pagePrefix, state })
- *   mode        'manage' 配置态（「标签」页）：选中具体标签后开放「+ 新增关联知识」与「移出」；
- *               'view'   使用态（「工作台」页）：纯只读，写操作完全不渲染，且固定按空间管理员
- *                        （陈宇）视角计算数据与可见性，不提供演示视角切换。
- *   pagePrefix  生成 data-prd 用（格式「页面.元素」），如 'portal-tags'、'portal-mine'。
+ * 共享组件：KnoraDocCollections.mount(container, { pagePrefix, state })
+ *   pagePrefix  生成 data-prd 用（格式「页面.元素」），如 'portal-mine'。
  *   state       可选；页面入口传入同一个对象，卸载重挂后保留选中节点与筛选。
  *   返回 { unmount, refresh }。
  *
- * 入口一 portal-tags.html：页面级 Tab「标签管理 | 知识文档合集」，默认停在「标签管理」；
- *   原标签管理的两层左树与右侧标签列表保持原样，合集挂在独立容器里，互不覆写。
- * 入口二 portal-mine.html：工作台顶部 Tab「知识文档合集」，排在「我的常用操作」之后，只读。
+ * 唯一入口 portal-mine.html：工作台顶部 Tab「知识文档合集」，排在「我的常用操作」之后，全员可见可浏览。
+ *   写操作（新增关联知识、移出、复选框）按功能权限「知识文档合集配置」显隐：身份带
+ *   docCollectionsConfig 时开放，否则纯只读；演示视角切换器固定在页签头部右侧（仅原型演示用）。
  *
- * 跨入口联动：配置态新增/移出会写 localStorage 并派发 knora:doc-collections-changed；
- *   使用态监听 storage 与该事件后即时刷新关联文档与左树计数。
+ * 联动：写操作写 localStorage 并派发 knora:doc-collections-changed；
+ *   其它打开的页面监听 storage 与该事件后即时刷新关联文档与左树计数。
  *
  * 边界：合集只维护标签与文档的关联关系。标签本身的属性、可见范围权限与互斥规则统一在
- *   「标签管理」页签维护，所以左树在两种模式下都只用于点击浏览，操作栏也没有标签权限 /
- *   互斥配置入口；右侧的禁用与「⚡ 互斥标签」提示条是只读信息，规则变更经 storage 与
- *   knora:tag-policy 等事件同步后刷新。
+ *   「标签」页维护，所以左树只用于点击浏览，操作栏也没有标签权限 / 互斥配置入口；右侧的
+ *   禁用与「⚡ 互斥标签」提示条是只读信息，规则变更经 storage 与 knora:tag-policy 等事件
+ *   同步后刷新。功能权限只控制操作入口是否出现：标签互斥、空间继承标签限制、
+ *   标签禁用、飞书只读文档等现有规则对所有人照常生效；凡当前用户可见且未关联
+ *   当前标签的文档即可勾选打标，文档可见性严格按可见人员名单与密级判断。
  */
 (function () {
   'use strict';
@@ -151,8 +150,6 @@
 
     var DM = window.KnoraDocMgmt;
     var KT = window.KnoraTags;
-    var mode = opts.mode === 'manage' ? 'manage' : 'view';
-    var isManage = mode === 'manage';
     var prefix = normalizePrefix(opts.pagePrefix);
     // 给元素打 data-prd / data-prd-name：同一页面内唯一，格式「页面.元素」
     var mark = function (suffix, name) {
@@ -163,6 +160,12 @@
     if (!DM || !KT || !KT.db) {
       container.innerHTML = '<div class="kc kc-unavailable">知识文档合集依赖标签体系与文档数据模块，当前页面未加载，暂不可用。</div>';
       return null;
+    }
+
+    // 功能权限「知识文档合集配置」：用户级开关，决定写操作入口是否出现（不按标签细分）
+    function canConfig() {
+      var v = DM.getViewer();
+      return !!(v && v.docCollectionsConfig);
     }
 
     // 演示用的标签治理默认值（禁用标签、互斥规则）；幂等
@@ -189,25 +192,20 @@
 
     // ── 静态骨架：输入类控件只建一次，后续只重绘树、操作栏、表格与统计 ──
     container.innerHTML =
-      '<div class="kc kc-' + mode + '" data-kc-root' + mark('collections', '知识文档合集') + '>' +
+      '<div class="kc kc-view" data-kc-root' + mark('collections', '知识文档合集') + '>' +
         '<header class="kc-topbar">' +
           '<div class="kc-topbar-text">' +
             '<b class="kc-topbar-title">知识文档合集</b>' +
-            '<span class="kc-mode-pill">' + (isManage ? '配置态' : '使用态 · 只读') + '</span>' +
-            '<span class="kc-topbar-sub">' + (isManage
-              ? '复用「标签类型 → 标签子集 → 标签」聚合跨空间文档，不复制文件、不移动原目录'
-              : '按标签浏览当前用户可见的知识文档，仅支持查看与预览') + '</span>' +
+            '<span class="kc-topbar-sub">按标签浏览当前用户可见的知识文档</span>' +
           '</div>' +
-          // 唯一一行头部：左树原「标签体系」头部行并入顶栏右侧；配置态在最后保留演示视角切换
+          // 唯一一行头部：左树原「标签体系」头部行并入顶栏右侧；演示视角切换仅原型演示用
           '<div class="kc-topbar-tools">' +
             '<span class="kc-tree-stat"><b>标签体系</b><span class="kc-panel-sub" data-kc-tree-summary></span></span>' +
             '<button type="button" class="kc-link-btn" data-kc-tree-toggle' + mark('tree-toggle', '展开收起全部') + '>收起全部</button>' +
-            (isManage
-              ? '<label class="kc-viewer">' +
-                '<span>演示视角</span>' +
-                '<select class="kc-select kc-viewer-select" data-kc-viewer aria-label="演示视角切换"' + mark('viewer-switch', '演示视角切换') + '></select>' +
-                '</label>'
-              : '') +
+            '<label class="kc-viewer">' +
+              '<span>演示视角</span>' +
+              '<select class="kc-select kc-viewer-select" data-kc-viewer aria-label="演示视角切换"' + mark('viewer-switch', '演示视角切换') + '></select>' +
+            '</label>' +
           '</div>' +
         '</header>' +
         '<div class="kc-body">' +
@@ -223,12 +221,12 @@
               '<div class="kc-context-text" data-kc-context' + mark('context-title', '标题与层级') + '></div>' +
               '<nav class="kc-breadcrumb" data-kc-breadcrumb aria-label="面包屑"' + mark('breadcrumb', '面包屑') + '></nav>' +
             '</div>' +
-            (isManage ? '<div class="kc-actionbar" data-kc-actionbar hidden></div>' : '') +
+            '<div class="kc-actionbar" data-kc-actionbar hidden></div>' +
             '<div class="kc-filterbar">' +
               '<input type="search" class="kc-select kc-filter-keyword" data-kc-filter-keyword placeholder="搜索文档名称、路径或责任人" aria-label="按关键词筛选"' + mark('filter-keyword', '关键词筛选框') + '>' +
               '<select class="kc-select" data-kc-filter-space aria-label="按所属空间筛选"' + mark('filter-space', '空间筛选') + '></select>' +
               '<button type="button" class="kc-btn" data-kc-filter-reset' + mark('filter-reset', '重置按钮') + '>重置</button>' +
-              '<span class="kc-filter-note">默认不展示已归档与已删除文档' + (isManage ? ' · 复选框预留「按标签批量更新」入口' : '') + '</span>' +
+              '<span class="kc-filter-note">默认不展示已归档与已删除文档<span data-kc-config-note hidden> · 复选框预留「按标签批量更新」入口</span></span>' +
             '</div>' +
             '<div class="kc-table-host" data-kc-table-host></div>' +
             '<footer class="kc-foot" data-kc-foot' + mark('list-footer', '列表统计栏') + '></footer>' +
@@ -249,6 +247,7 @@
     var tableHost = root.querySelector('[data-kc-table-host]');
     var footEl = root.querySelector('[data-kc-foot]');
     var viewerSel = root.querySelector('[data-kc-viewer]');
+    var configNoteEl = root.querySelector('[data-kc-config-note]');
 
     treeSearchEl.value = state.treeQuery;
     keywordEl.value = state.keyword;
@@ -258,10 +257,9 @@
     var anyCollapsed = false;
     var cleanups = [];        // 未关闭弹窗的清理函数，卸载时统一执行
 
-    // 使用态不再提供演示视角切换：固定按空间管理员（陈宇）计算可见性，配置态仍跟随全局切换
-    var fixedViewer = isManage ? null : DM.getViewer('chenyu');
+    // 数据与可见性始终跟随当前演示视角；写操作入口另由功能权限决定
     function viewer() {
-      return fixedViewer || DM.getViewer();
+      return DM.getViewer();
     }
 
     // ── 标签权限：按当前演示视角计算；无权查看的标签不进树，也不计入父节点文档数 ──
@@ -469,15 +467,15 @@
       var levelText = info.isLeaf ? '标签' : (info.level === LEVEL_SUBSET ? '标签子集' : '标签类型');
       var pillCls = info.isLeaf ? 'tag' : (info.level === LEVEL_SUBSET ? 'subset' : 'type');
       var subtitle;
-      if (info.isLeaf && isManage) {
+      var config = canConfig();
+      if (info.isLeaf && config) {
         subtitle = info.tag.enabled
           ? '展示「' + info.title + '」关联的当前用户可见文档，可新增关联知识或移出（已按文档权限与密级过滤）。'
           : '展示「' + info.title + '」的历史关联文档（仅当前用户可见）；标签已禁用，不可新增关联知识。';
       } else if (info.isLeaf) {
         subtitle = '展示「' + info.title + '」关联的当前用户可见文档（已按文档权限与密级过滤），仅支持浏览、筛选与预览。';
       } else {
-        subtitle = '去重聚合展示「' + info.title + '」下全部子标签关联的当前用户可见文档；' +
-          (isManage ? '仅支持浏览、筛选与预览，选择左侧具体标签后可新增关联或移出。' : '选择左侧具体标签可查看单一标签下的文档。');
+        subtitle = '去重聚合展示「' + info.title + '」下全部子标签关联的当前用户可见文档；选择左侧具体标签可查看单一标签下的文档。';
       }
       contextEl.innerHTML =
         '<div class="kc-title-line">' +
@@ -541,11 +539,11 @@
       '</tr>';
     }
 
-    // 操作栏：只有配置态 + 具体标签才渲染；类型 / 子集与使用态下连 DOM 都不存在。
+    // 操作栏：只有具备功能权限 + 选中具体标签才渲染内容；类型 / 子集与无权限时连内容都不存在。
     // 左侧仅「新增关联知识」「批量移出」，右侧是只读提示条（禁用 / 互斥标签）；
-    // 标签权限与互斥规则不在这里配置，统一到「标签管理」页签维护。
+    // 标签权限与互斥规则不在这里配置，统一到「标签」页维护。
     function renderActionbar(info) {
-      var show = info.isLeaf;
+      var show = info.isLeaf && canConfig();
       actionbarEl.hidden = !show;
       if (!show) {
         actionbarEl.innerHTML = '';
@@ -575,7 +573,7 @@
       var hint;
       if (rawCount) hint = '当前筛选条件下无匹配文档，可调整关键词或所属空间筛选。';
       else if (info.isLeaf && !info.tag.enabled) hint = '该标签已禁用，当前暂无您有权查看的历史关联文档。';
-      else if (isManage && info.isLeaf) hint = '该标签下暂无当前用户可见的关联文档，可点击「＋ 新增关联知识」批量打标。';
+      else if (canConfig() && info.isLeaf) hint = '该标签下暂无当前用户可见的关联文档，可点击「＋ 新增关联知识」批量打标。';
       else if (info.level) hint = '当前节点下暂无您有权查看的关联文档。';
       else hint = '当前视角下暂无可查看的标签体系。';
       return '<div class="kc-empty"' + mark('empty-state', '空态提示') + '><b>暂无关联知识</b><p>' + esc(hint) + '</p>' +
@@ -608,7 +606,7 @@
       });
       currentDocs = docs;
 
-      var editable = isManage && info.isLeaf;
+      var editable = canConfig() && info.isLeaf;
       if (!docs.length) {
         tableHost.innerHTML = emptyHtml(info, rawDocs.length);
       } else {
@@ -637,8 +635,7 @@
         var locked = checked.filter(function (d) { return !DM.canRemoveTagFromDoc(d, info.tag.name, v).ok; }).length;
         left += ' · 已选择 <b>' + checked.length + '</b> 篇' + (locked ? '（其中 ' + locked + ' 篇不可移出）' : '');
       }
-      footEl.innerHTML = '<span>' + left + '</span>' +
-        (isManage ? '<span>当前视角：' + esc(v.roleLabel) + '</span>' : '');
+      footEl.innerHTML = '<span>' + left + '</span>';
     }
 
     function renderViewerOptions() {
@@ -653,6 +650,9 @@
       var info = selectionInfo(tree);
       renderContext(info);
       renderList(info);
+      // 复选框列 / 行内移出出现时，容器查询按更宽的列宽阈值收起次要列
+      root.classList.toggle('kc-editable', canConfig());
+      configNoteEl.hidden = !canConfig();
       if (actionbarEl) renderActionbar(info);
     }
 
@@ -735,7 +735,7 @@
       };
       mask.addEventListener('click', function (e) {
         var outside = e.target === mask;
-        // 回执展示期间不响应点遮罩关闭，必须显式选择「关闭 / 返回 / 保留其余」
+        // 回执展示期间不响应点遮罩关闭，必须显式选择「关闭 / 返回修改 / 完成」
         if ((outside && mask.hasAttribute('data-kc-lock')) || (!outside && !e.target.closest('[data-kc-close]'))) return;
         close();
       });
@@ -745,7 +745,7 @@
       return close;
     }
 
-    // ── 「+ 新增关联知识」：左侧按空间/目录浏览，右侧搜索多选；提交后按「部分成功」回执 ──
+    // ── 「+ 新增关联知识」：左侧按空间/目录浏览，右侧搜索多选；提交后按「已关联 / 未关联」回执 ──
     function openAddModal(trigger) {
       var tagName = state.selectedTag;
       var v = viewer();
@@ -767,8 +767,8 @@
           '<header class="kc-dialog-head">' +
             '<div>' +
               '<h3>新增关联知识 → <span class="kc-dialog-target">#' + esc(tagName) + '</span></h3>' +
-              '<p>跨空间搜索或按目录选择有权编辑的文档，批量打上当前标签（不移动原文档位置）' +
-              (conflictNames.length ? '<b class="kc-text-warn"> · 互斥标签：' + esc(conflictNames.join('、')) + '</b>' : '') + '</p>' +
+              '<p>选择要关联的文档' +
+              (conflictNames.length ? '<b class="kc-text-warn"> · 互斥：' + conflictNames.map(function (n) { return '#' + esc(n); }).join('、') + '</b>' : '') + '</p>' +
             '</div>' +
             '<button type="button" class="kc-dialog-close" data-kc-close aria-label="关闭">×</button>' +
           '</header>' +
@@ -814,6 +814,7 @@
         var group = '';
         var walk = function (nodes, depth) {
           nodes.forEach(function (n) {
+            if (n.scope === 'personal' || n.label === '个人空间') return;
             var count = list.filter(function (d) { return d.space === n.id; }).length;
             if (!count) return;
             if (!depth && n.scope !== group) {
@@ -836,7 +837,6 @@
 
       function renderCandidates() {
         scopeEl.textContent = scope.space === 'all' ? '全部空间' : (scope.folder ? scope.space + ' / ' + scope.folder : scope.space);
-        v = DM.getViewer();
         var q = query.trim().toLowerCase();
         var list = candidates().filter(function (d) {
           if (scope.space !== 'all' && d.space !== scope.space) return false;
@@ -850,17 +850,15 @@
         }
         itemsEl.innerHTML = list.map(function (doc) {
           var linked = (doc.tags || []).indexOf(tagName) > -1;
-          var edit = DM.checkDocTagEdit(doc, v);
           var conflicts = linked ? [] : DM.findConflictsForAdd(doc, tagName);
-          // 已关联、无编辑权限：置灰不可勾选；含互斥标签：可选，提交时逐篇校验
-          var locked = linked || !edit.ok;
+          // 已关联：置灰不可勾选；含互斥标签：可选，提交时逐篇校验
+          var locked = linked;
           return '<label class="kc-pick' + (locked ? ' is-locked' : '') + (conflicts.length ? ' has-conflict' : '') + '"' +
-            (locked ? ' title="' + esc(linked ? '该文档已关联当前标签，不可重复勾选' : edit.reason) + '"' : '') + '>' +
+            (locked ? ' title="该文档已关联当前标签，不可重复勾选"' : '') + '>' +
             '<input type="checkbox" data-kc-pick="' + esc(doc.uid) + '"' + (linked || selected.has(doc.uid) ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
             '<span class="kc-pick-main">' +
               '<span class="kc-pick-head"><b>' + esc(doc.name) + '</b>' + levelBadgeHtml(DM.getDocLevel(doc)) +
                 (linked ? '<span class="kc-pick-badge linked">已关联</span>' : '') +
-                (!linked && !edit.ok ? '<span class="kc-pick-badge no-edit">无编辑权限</span>' : '') +
                 (conflicts.length ? '<span class="kc-pick-badge conflict">含互斥标签：' + esc(conflicts.join('、')) + '</span>' : '') +
               '</span>' +
               '<span class="kc-pick-sub">' +
@@ -878,9 +876,14 @@
         submitBtn.textContent = '确认关联（' + selected.size + '）';
       }
 
-      var lastReceipt = null; // 最近一次提交回执，供「取消冲突项并保留其余」使用
+      // 回执：已关联 N 篇，M 篇未关联；未关联逐篇一句白话原因（互斥标签以小胶囊内联）
+      function skipReasonHtml(d) {
+        if (d.reasonCode === 'conflict' && d.conflictTags && d.conflictTags.length) {
+          return '已有互斥标签 ' + d.conflictTags.map(function (t) { return miniPillHtml('tag', '#' + esc(t)); }).join('');
+        }
+        return esc(d.reason);
+      }
 
-      // 回执：成功 N 条 / 跳过 M 条，逐条列出冲突文档名、原因与冲突标签
       function showReceipt(res) {
         var added = res.addedDocs || [];
         var skipped = res.skippedDocs || [];
@@ -889,45 +892,32 @@
           '<div class="kc-receipt"' + mark('add-receipt', '关联结果回执') + ' role="region" aria-label="关联结果回执" tabindex="-1">' +
             '<div class="kc-receipt-head">' +
               '<span class="kc-receipt-icon' + (partial ? '' : ' all-skip') + '" aria-hidden="true">' + (partial ? '!' : '×') + '</span>' +
-              '<div>' +
-                '<b>' + (partial
-                  ? '部分成功：成功 ' + added.length + ' 条 / 跳过 ' + skipped.length + ' 条'
-                  : '全部跳过：成功 0 条 / 跳过 ' + skipped.length + ' 条') + '</b>' +
-                '<p>' + (partial
-                  ? '无冲突文档已正常写入标签；命中互斥或无编辑权限的文档已跳过，未覆盖原标签。'
-                  : '所选文档均未通过校验，未修改任何原标签。') + '</p>' +
-              '</div>' +
+              '<b>' + (partial
+                ? '已关联 ' + added.length + ' 篇，' + skipped.length + ' 篇未关联'
+                : skipped.length + ' 篇未关联') + '</b>' +
             '</div>' +
             (added.length
-              ? '<section class="kc-receipt-sec ok"><h5>已成功关联（' + added.length + '）</h5><ul>' +
+              ? '<section class="kc-receipt-sec ok"><h5>已关联（' + added.length + '）</h5><ul>' +
                 added.map(function (d) {
-                  return '<li><b>' + esc(d.name) + '</b><small>已打上【' + esc(tagName) + '】</small></li>';
+                  return '<li><b>' + esc(d.name) + '</b></li>';
                 }).join('') + '</ul></section>'
               : '') +
-            '<section class="kc-receipt-sec skip"><h5>已跳过（' + skipped.length + '）</h5><ul>' +
+            '<section class="kc-receipt-sec skip"><h5>未关联（' + skipped.length + '）</h5><ul>' +
               skipped.map(function (d) {
-                return '<li><b>' + esc(d.name || '（文档不存在）') + '</b>' +
-                  '<div class="kc-receipt-reason">原因：' + esc(d.reason) + '</div>' +
-                  (d.conflictTags && d.conflictTags.length
-                    ? '<div class="kc-receipt-tags">冲突标签：' + d.conflictTags.map(function (t) { return miniPillHtml('tag', '#' + esc(t)); }).join('') + '</div>'
-                    : '') +
-                '</li>';
+                return '<li><b>' + esc(d.name || '（文档不存在）') + '</b><span class="kc-receipt-reason">' + skipReasonHtml(d) + '</span></li>';
               }).join('') + '</ul></section>' +
           '</div>';
         bodyEl.hidden = true;
         receiptHost.hidden = false;
         pickerActions.hidden = true;
-        // 全部跳过时没有「其余」可保留，只给「返回继续选择 / 关闭」
-        receiptActions.innerHTML =
-          '<button type="button" class="kc-btn" data-kc-close>关闭</button>' +
-          '<button type="button" class="kc-btn' + (partial ? '' : ' primary') + '" data-kc-receipt-back' + mark('receipt-back', '返回继续选择') + '>返回继续选择</button>' +
-          (partial
-            ? '<button type="button" class="kc-btn primary" data-kc-receipt-keep' + mark('receipt-keep', '取消冲突项按钮') + '>取消冲突项并保留其余</button>'
-            : '');
+        // 部分关联：返回修改（次要）+ 完成（主要）；全部未关联：关闭 + 返回修改（主要）
+        receiptActions.innerHTML = partial
+          ? '<button type="button" class="kc-btn" data-kc-receipt-back' + mark('receipt-back', '返回修改') + '>返回修改</button>' +
+            '<button type="button" class="kc-btn primary" data-kc-receipt-done' + mark('receipt-done', '完成按钮') + '>完成</button>'
+          : '<button type="button" class="kc-btn" data-kc-close>关闭</button>' +
+            '<button type="button" class="kc-btn primary" data-kc-receipt-back' + mark('receipt-back', '返回修改') + '>返回修改</button>';
         receiptActions.hidden = false;
-        noteEl.textContent = partial
-          ? '无冲突文档已写入、原标签未被覆盖；右侧列表与左侧节点计数已实时刷新'
-          : '未修改任何原标签；可返回继续选择，取消冲突项后重新提交';
+        noteEl.hidden = true;
         mask.setAttribute('data-kc-lock', '');
         receiptHost.querySelector('.kc-receipt').focus({ preventScroll: true });
       }
@@ -944,7 +934,7 @@
           return;
         }
         if (e.target.closest('[data-kc-receipt-back]')) {
-          // 回到选择器：已成功的文档变为「已关联」，被跳过的文档保持勾选，方便取消或调整后重新提交
+          // 回到选择列表：已关联的文档变为「已关联」，未关联的保持勾选，可调整后重新提交
           receiptHost.hidden = true;
           receiptHost.innerHTML = '';
           bodyEl.hidden = false;
@@ -952,23 +942,20 @@
           receiptActions.hidden = true;
           receiptActions.innerHTML = '';
           mask.removeAttribute('data-kc-lock');
-          noteEl.textContent = '已自动过滤无查看权限、已归档/已删除及飞书只读文档；已关联文档不可重复勾选';
+          noteEl.hidden = false;
           renderSpaces();
           renderCandidates();
           updateSubmit();
           searchEl.focus();
           return;
         }
-        if (e.target.closest('[data-kc-receipt-keep]')) {
-          var keptCount = lastReceipt ? lastReceipt.addedDocs.length : 0;
-          var droppedCount = lastReceipt ? lastReceipt.skippedDocs.length : 0;
-          selected.clear();
+        if (e.target.closest('[data-kc-receipt-done]')) {
+          // 完成：保留已关联的文档并关闭弹窗，不再提示
           close();
-          showToast('已取消冲突项', '已保留 ' + keptCount + ' 条成功关联；' + droppedCount + ' 条冲突或无编辑权限的文档已取消，原标签未被覆盖');
           return;
         }
         if (e.target.closest('[data-kc-picker-submit]') && !submitBtn.disabled) {
-          // 服务端逐文档校验：通过的写入，冲突 / 无权的跳过
+          // 服务端逐文档校验：通过的写入，命中互斥的不写入
           var res = DM.addTagToDocs(tagName, Array.from(selected), viewer());
           if (res.fatalError) {
             errorEl.textContent = res.fatalError;
@@ -977,13 +964,12 @@
           }
           errorEl.hidden = true;
           if (!res.skippedDocs.length) {
-            // 全部成功：关闭弹窗并提示
+            // 全部成功：直接关闭弹窗，提示只说结果
             close();
-            showToast('关联知识成功', '已为 ' + res.count + ' 篇文档打上【' + tagName + '】标签，右侧列表与左侧节点计数已实时刷新');
+            showToast('已关联 ' + res.count + ' 篇到 #' + tagName);
             return;
           }
           selected = new Set(res.skippedDocs.map(function (d) { return d.uid; }));
-          lastReceipt = res;
           showReceipt(res);
         }
       });
@@ -1229,68 +1215,8 @@
     return new URLSearchParams(location.search).get('tab') === COLLECTIONS_TAB;
   }
 
-  // 入口一：标签页。页面级 Tab 挂在标题下方；合集挂在独立容器，原 .tagv15-shell 只做显隐，不改写内部任何节点。
-  function initTagsPage() {
-    if (document.querySelector('[data-kc-page-tabs]')) return true;
-    var page = document.querySelector('.tagv15-page');
-    var head = page && page.querySelector('.tagv15-head');
-    var shell = page && page.querySelector('.tagv15-shell');
-    if (!head || !shell) return false;
-
-    var tabs = document.createElement('div');
-    tabs.className = 'kc-page-tabs';
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', '标签页面级切换');
-    tabs.setAttribute('data-kc-page-tabs', '');
-    tabs.setAttribute('data-prd', 'portal-tags.page-tabs');
-    tabs.setAttribute('data-prd-name', '页面级标签页');
-    tabs.innerHTML =
-      '<button type="button" role="tab" class="kc-page-tab" data-kc-page-tab="manage" aria-selected="true" data-prd="portal-tags.tab-manage" data-prd-name="标签管理页签">标签管理</button>' +
-      '<button type="button" role="tab" class="kc-page-tab" data-kc-page-tab="' + COLLECTIONS_TAB + '" aria-selected="false" data-prd="portal-tags.tab-collections" data-prd-name="知识文档合集页签">知识文档合集</button>';
-
-    var host = document.createElement('div');
-    host.className = 'kc-page-host';
-    host.id = 'kcCollectionsHost';
-    host.setAttribute('role', 'tabpanel');
-    host.setAttribute('aria-label', '知识文档合集');
-    host.hidden = true;
-
-    head.insertAdjacentElement('afterend', tabs);
-    shell.insertAdjacentElement('afterend', host);
-
-    var handle = null;
-    var pageState = {}; // 切回「标签管理」后合集卸载，再切回来仍停在原节点与筛选
-    function setTab(name) {
-      var isCollections = name === COLLECTIONS_TAB;
-      Array.prototype.forEach.call(tabs.querySelectorAll('[data-kc-page-tab]'), function (b) {
-        var on = (b.dataset.kcPageTab === COLLECTIONS_TAB) === isCollections;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      shell.classList.toggle('kc-page-hidden', isCollections);
-      host.hidden = !isCollections;
-      if (!isCollections) {
-        // 离开合集页签：卸载组件，元素清单只保留当前可见内容
-        if (handle) {
-          handle.unmount();
-          handle = null;
-        }
-        return;
-      }
-      handle = window.KnoraDocCollections.mount(host, { mode: 'manage', pagePrefix: 'portal-tags', state: pageState });
-    }
-
-    tabs.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-kc-page-tab]');
-      if (btn) setTab(btn.dataset.kcPageTab);
-    });
-
-    // 默认停在「标签管理」；?tab=collections 直达「知识文档合集」
-    setTab(wantsCollectionsTab() ? COLLECTIONS_TAB : 'manage');
-    return true;
-  }
-
-  // 入口二：工作台。顶部 Tab「知识文档合集」紧跟在「我的常用操作」之后，只读使用态。
+  // 唯一入口：工作台。顶部 Tab「知识文档合集」紧跟在「我的常用操作」之后，全员可见可浏览。
+  // portal-tags.html 上的 ?tab=collections 不再受支持：该页没有入口代码，参数被静默忽略。
   function initMinePage(settled) {
     var tabs = document.getElementById('mineTabs');
     if (!tabs || document.querySelector('[data-mine-tab="' + COLLECTIONS_TAB + '"]')) return !!tabs;
@@ -1340,7 +1266,7 @@
           paneState.selectedSubset = '';
           paneState.selectedTag = deepLinkTag;
         }
-        handle = window.KnoraDocCollections.mount(pane, { mode: 'view', pagePrefix: 'portal-mine', state: paneState });
+        handle = window.KnoraDocCollections.mount(pane, { pagePrefix: 'portal-mine', state: paneState });
       } else handle.refresh();
       var row = deepLinkTag && paneState.selectedTag === deepLinkTag
         ? pane.querySelector('.kc-row-tag.active')
@@ -1348,7 +1274,7 @@
       if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
     }
     btn.addEventListener('click', activate);
-    // 切到其它页签：卸载组件（与标签页一致），元素清单只保留当前可见内容
+    // 切到其它页签：卸载组件，元素清单只保留当前可见内容
     tabs.addEventListener('click', function (e) {
       var other = e.target.closest('[data-mine-tab]');
       if (other && other !== btn && handle) {
@@ -1363,6 +1289,5 @@
   }
 
   var pageName = document.body ? document.body.getAttribute('data-page') : '';
-  if (pageName === 'tags') whenReady(initTagsPage);
   if (pageName === 'mine') whenReady(initMinePage);
 })();
