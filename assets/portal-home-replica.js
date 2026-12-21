@@ -126,12 +126,13 @@ function fileRow(id,metaLeft,right,extra){var d=DOCS[id];return '<a class="hr-ro
 function card(title,aside,inner){return '<section class="hr-card"><header><h3>'+title+'</h3>'+(aside||'')+'</header><div class="hr-card-body">'+inner+'</div></section>'}
 function link2(text,href){return '<a class="hr-link" href="'+href+'">'+text+ico('right')+'</a>'}
 function approval(name,meta,status){return '<a class="hr-row" href="portal-mine.html"><span class="hr-aicon">'+ico('filter')+'</span><span class="hr-rbody"><span class="hr-rtitle">'+esc(name)+'</span><span class="hr-rmeta"><span>'+esc(meta)+'</span></span></span><span class="hr-tag hr-tag-pending">'+status+'</span></a>'}
-/* 知识文档合集卡：与工作台合集 Tab 同源（同一份标签/关联数据与可见性过滤，固定陈宇视角），不另造数据 */
+/* 最近更新的标签卡：与资源页标签视图同源（同一份标签/关联数据与可见性过滤，固定陈宇视角），不另造数据 */
 function collectionEntries(){
   var DM=window.KnoraDocMgmt,KT=window.KnoraTags;
   if(!DM||!KT||!KT.db||!Array.isArray(KT.db.tags))return [];
   var v=DM.getViewer('chenyu');
   return KT.db.tags.filter(function(t){
+    if(KT.viewDisplayState&&KT.viewDisplayState('标签',t.name)==='off')return false;
     if(typeof KT.permission!=='function')return true;
     try{return KT.permission('标签',t.name,v.name)!=='none'}catch(e){return true}
   }).map(function(t){
@@ -145,18 +146,18 @@ function collectionEntries(){
 function collectionsCard(){
   var entries=collectionEntries();
   if(!entries.length)return '';
-  var inner='<div data-prd="portal-home.collections-list" data-prd-name="合集条目列表">'+
+  var inner='<div data-prd="portal-home.tag-updates-list" data-prd-name="标签条目列表">'+
     entries.map(function(e){
-      return '<a class="hr-row" href="portal-mine.html?tab=collections&tag='+encodeURIComponent(e.name)+'">'+
+      return '<a class="hr-row" href="portal-resources.html?view=tags&tag='+encodeURIComponent(e.name)+'">'+
         '<span class="hr-ficon">'+ico('tags')+'</span>'+
         '<span class="hr-rbody">'+
           '<span class="hr-rtitle" title="'+esc(e.path)+'">'+esc(e.path)+'</span>'+
           '<span class="hr-rmeta"><span>'+e.count+' 篇文档</span><span>'+esc(e.latest)+' 更新</span></span>'+
         '</span></a>';
     }).join('')+'</div>';
-  return '<section class="hr-card" data-prd="portal-home.collections-card" data-prd-name="知识文档合集卡片">'+
-    '<header><h3>知识文档合集</h3>'+
-    '<a class="hr-link" data-prd="portal-home.collections-view-all" data-prd-name="查看全部合集" href="portal-mine.html?tab=collections">查看全部'+ico('right')+'</a>'+
+  return '<section class="hr-card" data-prd="portal-home.tag-updates-card" data-prd-name="最近更新的标签卡">'+
+    '<header><h3>最近更新的标签</h3>'+
+    '<a class="hr-link" data-prd="portal-home.tag-updates-view-all" data-prd-name="查看全部标签" href="portal-resources.html?view=tags">查看全部'+ico('right')+'</a>'+
     '</header><div class="hr-card-body">'+inner+'</div></section>';
 }
 function cards(){

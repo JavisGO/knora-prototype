@@ -1134,3 +1134,40 @@
 
 /* Only the operation column stays fixed. */
 .tagv15-table th:first-child,.tagv15-table td:first-child,.tagv15-table th:nth-child(2),.tagv15-table td:nth-child(2){position:static;left:auto;z-index:auto;box-shadow:none}
+/* 「在标签视图展示」开关（1219）：左树类型/子集行与右表「标签视图」列共用 */
+.tagv15-view-pill {
+  border: 1px solid #d8e2f0;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 8px;
+  line-height: 1.6;
+  background: #fff;
+  color: #7d899a;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+}
+.tagv15-view-pill.open {
+  background: #0967f4;
+  border-color: #0967f4;
+  color: #fff;
+}
+.tagv15-view-pill.inherited {
+  background: #eef2ff;
+  border-color: #dfe6f6;
+  color: #6849db;
+}
+.tagv15-view-pill.is-locked,
+.tagv15-view-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.tagv15-table td[data-view-cell] {
+  white-space: nowrap;
+}
+
+/* 批量设为展示/取消展示的部分成功回执（1219） */
+.tagv15-receipt-list{list-style:none;padding:0;margin:8px 0 20px}
+.tagv15-receipt-list li{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid #eef2f8}
+.tagv15-receipt-list li b{font-size:13px;color:#22344d}
+.tagv15-receipt-list li small{margin-left:auto;color:#7d8ba3;font-size:12px;text-align:right}

@@ -51,7 +51,7 @@
   ];
 
   // Demo perspectives for verifying AC-A02 (anti-side-channel) & AC-A04 (inherited tag protection)
-  // docCollectionsConfig：功能权限「知识文档合集配置」，用户级开关，决定合集写操作入口是否出现
+  // docCollectionsConfig：功能权限「标签关联文档配置」，用户级开关，决定标签视图写操作入口是否出现
   var VIEWERS = {
     chenyu: {
       id: 'chenyu',
@@ -606,8 +606,8 @@
   function checkDocTagEdit(doc, viewer) {
     var v = viewer || getViewer();
     if (!doc) return { ok: false, code: 'missing', reason: '文档不存在或已被删除' };
-    if (doc.deleted) return { ok: false, code: 'deleted', reason: '文档已删除，不可关联' };
-    if (isDocArchivedLive(doc)) return { ok: false, code: 'archived', reason: '文档已归档，不可关联' };
+    if (doc.deleted) return { ok: false, code: 'deleted', reason: '文档已删除，不可添加' };
+    if (isDocArchivedLive(doc)) return { ok: false, code: 'archived', reason: '文档已归档，不可添加' };
     if (!canViewDoc(doc, v)) return { ok: false, code: 'no-view', reason: '当前用户无该文档的查看权限' };
     if (doc.sourceType === '飞书同步') return { ok: false, code: 'readonly', reason: '飞书同步只读文档，不支持平台侧打标' };
     return { ok: true, code: '', reason: '' };
@@ -670,7 +670,7 @@
     return hits;
   }
 
-  // Batch "新增关联知识" with PARTIAL SUCCESS (AC-04).
+  // Batch "添加文档" with PARTIAL SUCCESS (AC-04).
   //   1. Pre-checks (tag missing/disabled, viewer has no right to use the tag) block the whole batch.
   //   2. Every document is validated on its own: document visibility + tag mutual exclusion.
   //   3. Documents that pass are written normally; documents that hit a conflict are SKIPPED
@@ -687,8 +687,8 @@
     };
 
     // 1. Pre-checks: nothing is written when any of them fails
-    if (!tagObj) return blocked('标签「' + tagName + '」不存在或已删除，无法新增关联知识');
-    if (!tagObj.enabled) return blocked('标签「' + tagName + '」已禁用，不可新增关联知识');
+    if (!tagObj) return blocked('标签「' + tagName + '」不存在或已删除，无法添加文档');
+    if (!tagObj.enabled) return blocked('标签「' + tagName + '」已禁用，不可添加文档');
     if (typeof KT.permission === 'function' && KT.permission('标签', tagName, v.name) === 'none') {
       return blocked('当前用户无权使用标签「' + tagName + '」');
     }
@@ -713,7 +713,7 @@
       var edit = checkDocTagEdit(doc, v);
       if (!edit.ok) return skip(doc, uid, edit.code, edit.reason);
       if ((doc.tags || []).indexOf(tagName) > -1) {
-        return skip(doc, uid, 'linked', '已关联当前标签，无需重复关联');
+        return skip(doc, uid, 'linked', '已添加当前标签，无需重复添加');
       }
       var conflictTags = findConflictsForAdd(doc, tagName);
       if (conflictTags.length) {
@@ -832,7 +832,7 @@
     state.renames[renameKey(scope, space, docId, oldName)] = entry;
     if (dvKey) state.renames['dv:' + dvKey] = entry;
 
-    // 2. Update Knowledge Collections catalog (syncs portal-tags.html immediately)
+    // 2. Update tag-view docs catalog (syncs tag view immediately)
     var matchedInCatalog = false;
     state.docs.forEach(function (d) {
       var spaceMatch = d.space === space || (scope === 'personal' && d.scope === 'personal');
@@ -927,7 +927,7 @@
     return loadState().audits || [];
   }
 
-  // Sync tag deletion from portal-tags-v15 into collection docs
+  // Sync tag deletion from portal-tags-v15 into tag-view docs
   function onTagDeleted(tagName) {
     var state = loadState();
     var changed = false;
