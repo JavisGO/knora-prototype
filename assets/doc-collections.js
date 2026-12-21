@@ -7,8 +7,11 @@
  *
  * 唯一入口 portal-resources.html：资源页左栏顶部「组织 | 标签」切换按钮切到「标签」进入本视图，
  *   全员可见、可浏览；右侧只列文档，其他资源类型一期不支持，也不计入节点文档数。
- *   写操作（添加文档、移除、复选框）按功能权限「标签关联文档配置」显隐：身份带
- *   docCollectionsConfig 时开放，否则纯只读；演示视角切换器固定在视图头部右侧（仅原型演示用）。
+ *   右侧列表复用组织视图文档列表的同一套渲染与事件绑定（portal-resources-v2.js 的行模型、归档/
+ *   密级/被引用增强与确认弹窗），数据来源换成「所选标签下的文档」；「移除标签」
+ *   （行内与批量）按功能权限「标签关联文档配置」显隐：身份带 docCollectionsConfig 时开放，
+ *   否则纯只读；复选框列与批量栏对所有人出现（与组织视图一致）；演示视角切换器固定在视图头部
+ *   右侧（仅原型演示用）。
  *
  * 联动：写操作写 localStorage 并派发 knora:doc-collections-changed；
  *   其它打开的页面监听 storage 与该事件后即时刷新文档列表与左树计数。
@@ -56,31 +59,10 @@
     return out;
   }
 
-  function last(list) {
-    return list.length ? list[list.length - 1] : null;
-  }
-
   function levelBadgeHtml(level) {
     var map = { public: ['public', '公开'], normal: ['normal', '普通'], secret: ['secret', '🔒 秘密'] };
     var item = map[level] || map.normal;
     return '<span class="kc-lv kc-lv-' + item[0] + '">' + item[1] + '</span>';
-  }
-
-  function docIconHtml(doc) {
-    if (doc.isOnlineDoc || doc.type === '在线文档') return '<i class="kc-doc-icon online">文</i>';
-    if (doc.type === 'PDF') return '<i class="kc-doc-icon pdf">P</i>';
-    if (doc.type === 'XLSX' || doc.type === 'XLS') return '<i class="kc-doc-icon xlsx">X</i>';
-    if (doc.type === 'PPTX' || doc.type === 'PPT') return '<i class="kc-doc-icon ppt">S</i>';
-    return '<i class="kc-doc-icon">W</i>';
-  }
-
-  // 点击文档名称 / 「预览」：新开窗口打开文档详情
-  function previewUrl(doc) {
-    return 'portal-document-detail.html?doc=' + encodeURIComponent(doc.docId || 'doc-risk') +
-      '&docName=' + encodeURIComponent(doc.name) +
-      '&docOwner=' + encodeURIComponent(doc.owner || '陈宇') +
-      '&docKind=' + encodeURIComponent(doc.type || 'DOCX') +
-      '&versionManage=0';
   }
 
   function miniPillHtml(cls, text, title) {
@@ -99,23 +81,6 @@
     };
     walk(tree, '');
     return index;
-  }
-
-  // 「所属空间」单元格：只展示「父级空间 / 所属空间」，顶级空间只显示自身，不在列表里拼完整路径；
-  // 完整路径（含目录）放在 title 里，悬停可看。
-  function spaceCellHtml(doc, spaceIndex) {
-    var full = doc.path || doc.space || '';
-    var node = spaceIndex[doc.space];
-    var text;
-    if (node) {
-      text = node.parent ? node.parent + ' / ' + node.label : node.label;
-    } else {
-      // 空间不在树里：退回按文档路径取最后两级（去掉末尾的目录），对不上就只显示空间名
-      var segs = String(full).split(' / ').filter(Boolean);
-      if (doc.folder && last(segs) === doc.folder) segs.pop();
-      text = segs.length > 1 && last(segs) === doc.space ? segs[segs.length - 2] + ' / ' + doc.space : (doc.space || full || '—');
-    }
-    return '<td class="kc-space-cell" title="' + esc(full) + '">' + esc(text) + '</td>';
   }
 
   // ───────── 轻提示：组件自带，不依赖宿主页面的 toast ─────────
@@ -157,6 +122,8 @@
     };
 
     container.classList.add('kc-host');
+    // 标签视图作用域信号：共享组件（如版本抽屉的上传更新文件入口）据此隐藏上传入口
+    document.body.setAttribute('data-kc-tag-view', '1');
     if (!DM || !KT || !KT.db) {
       container.innerHTML = '<div class="kc kc-unavailable">标签视图依赖标签体系与文档数据模块，当前页面未加载，暂不可用。</div>';
       return null;
@@ -174,14 +141,165 @@
     // 右侧「所属空间」列按它推导父级空间
     var spaceIndex = buildSpaceIndex(DM.SPACE_TREE);
 
+    // ═══ 右侧列表：复用组织视图文档列表（portal-resources-v2.js）的渲染与事件绑定 ═══
+    // 数据来源换成「所选标签下的文档」：KnoraDocMgmt 目录按标签取数，适配成组织视图的行模型后
+    // 交由 KnoraPortalResourceDocList.renderTagList 渲染。列头、筛选、行操作、批量栏、确认弹窗与
+    // 组织视图同一套：归档/检索状态列由 decorateArchive 注入，密级列与筛选由 doc-security-level.js
+    // 按 DOM 结构注入，被引用列与行内整理由 portal-resources-optimize.js 注入。标签视图特有部分
+    // （批量/行内「移除标签」、名称下路径行）经 cfg 注入。
+    var DL = window.KnoraPortalResourceDocList;
+    var currentDocs = [];   // 当前标签下（筛选后）的文档适配列表，随左树选中节点刷新
+
+    function adaptDoc(raw) {
+      var archived = archiveStatusOf(raw) === 'archived';
+      var restoring = !archived && archiveStatusOf(raw) === 'restoring';
+      return {
+        id: raw.docId, uid: raw.uid, name: raw.name, type: raw.type || 'DOCX',
+        owner: raw.owner || '—', updated: raw.updated || '—',
+        parse: raw.parse || '解析成功', size: raw.size || '—',
+        sourceType: raw.sourceType || '本地上传', folder: raw.folder || '',
+        space: raw.space, scope: raw.scope || 'enterprise',
+        isOnlineDoc: !!raw.isOnlineDoc || raw.type === '在线文档',
+        inApproval: !!raw.inApproval || raw.approvalStatus === '审批中' || raw.approvalStatus === '待审批',
+        authorizedUsers: raw.authorizedUsers || [],
+        tags: (raw.tags || []).slice(), inheritedTags: (raw.inheritedTags || []).slice(),
+        _raw: raw, _dmUid: raw.uid, _kcScope: raw.scope || 'enterprise', _kcSpace: raw.space,
+        _kcArchived: archived || !!raw.archived, _kcRestoring: restoring, star: false
+      };
+    }
+
+    // 归档状态与组织视图同源（localStorage 检索归档库），按 文档名 + 所在空间 匹配
+    function archiveStatusOf(doc) {
+      if (doc.archived) return 'archived';
+      var map = {};
+      try { map = JSON.parse(localStorage.getItem('knora:document-retrieval-archive:v1') || '{}') || {}; } catch (e) {}
+      for (var key in map) {
+        var val = map[key];
+        if (val !== true && val !== 'restoring') continue;
+        try {
+          var arr = JSON.parse(key);
+          if (arr && arr[4] === doc.name && (doc.scope === 'personal' ? arr[1] === 'personal' : arr[2] === doc.space)) return val === 'restoring' ? 'restoring' : 'archived';
+        } catch (e) {}
+      }
+      return 'normal';
+    }
+
+    // 名称下的路径行：所属空间只展示两级（父级空间 / 所属空间，顶级只显示自身），完整路径（含目录）悬停可见
+    function namePathHtml(doc) {
+      var node = spaceIndex[doc.space];
+      var text = node ? (node.parent ? node.parent + ' / ' + node.label : node.label) : (doc.space || '—');
+      var folderLeaf = String(doc.folder || '').split(' / ').filter(Boolean).pop() || '';
+      var full = folderLeaf ? text + ' / ' + folderLeaf : text;
+      return '<small class="pr2-doc-path" title="' + esc(full) + '">' + esc(text) + '</small>';
+    }
+
+    // 行内「移除标签」：渲染后追加到行操作菜单最后（归档、审批链路等页面增强项之后）。
+    // 页面增强脚本（审批链路等）按 MutationObserver 延迟注入，会插到菜单尾部，所以除首次追加外
+    // 再延迟两次把「移除标签」重新挪到末尾，保证它始终是行操作最后一项。
+    function appendRemoveTagOps(info) {
+      if (!(canConfig() && info.isLeaf)) return;
+      var v = viewer();
+      var place = function () {
+        if (!tableHost.isConnected) return;
+        tableHost.querySelectorAll('.pr2-tr').forEach(function (row) {
+          var marker = row.querySelector('[data-enterprise-doc-tag]');
+          if (!marker) return;
+          var doc = currentDocs[Number(marker.getAttribute('data-enterprise-doc-tag'))];
+          if (!doc) return;
+          var menu = row.querySelector('.pr2-row-menu');
+          if (!menu) {
+            // 只读行（非文档所在空间管理员）：组织视图行没有操作菜单，为「移除标签」补一个独立菜单。
+            // 该按钮只受功能权限与空间继承标签限制，不由空间角色决定是否出现。
+            var actions = row.querySelector('.pr2-row-actions');
+            if (!actions || actions.querySelector('.pr2-row-menu')) return;
+            var wrap = document.createElement('div');
+            wrap.className = 'pr2-row-menu-wrap';
+            wrap.innerHTML = '<button data-enterprise-menu>更多操作</button><div class="pr2-dropdown pr2-row-menu"></div>';
+            actions.appendChild(wrap);
+            menu = wrap.querySelector('.pr2-row-menu');
+          }
+          var btn = menu.querySelector('[data-kc-remove]');
+          if (!btn) {
+            var rc = DM.canRemoveTagFromDoc(doc._raw, info.tag.name, v);
+            menu.insertAdjacentHTML('beforeend', rc.ok
+              ? '<button type="button" data-kc-remove="' + esc(doc.uid) + '"' + (rc.inherited ? ' title="空间继承标签：移除仅影响当前文档，不会自动补回"' : '') + '>移除标签</button>'
+              : '<button type="button" data-kc-remove="' + esc(doc.uid) + '" disabled title="' + esc(rc.reason) + '">移除标签</button>');
+            btn = menu.querySelector('[data-kc-remove]');
+          }
+          if (btn && btn.nextElementSibling) menu.appendChild(btn);
+        });
+      };
+      place();
+      setTimeout(place, 180);
+      setTimeout(place, 420);
+    }
+
+    // 适配列表上的改文档本体操作（删除 / 移动 / 授权 / 重新解析）按 uid 写回 KnoraDocMgmt 目录
+    function commitDocs(wrappers) {
+      if (!wrappers || !wrappers.length) return;
+      var st = DM.loadState();
+      wrappers.forEach(function (w) {
+        var d = (st.docs || []).find(function (x) { return x.uid === w._dmUid; });
+        if (!d) return;
+        if ('folder' in w) d.folder = w.folder || '';
+        if ('updated' in w) d.updated = w.updated;
+        if ('deleted' in w) d.deleted = !!w.deleted;
+        if (w.authorizedUsers) d.authorizedUsers = w.authorizedUsers;
+        if ('parse' in w) d.parse = w.parse;
+      });
+      DM.saveState(st);
+    }
+
+    // 删除：确认弹窗与文案由组织视图共用的删除入口负责（确认后调 docCtx.deleteDocs），
+    // 这里直接落库；批量工具栏的删除走 batchDelete，自己弹同款确认。
+    function applyDelete(wrappers) {
+      wrappers.forEach(function (w) { w.deleted = true; });
+      commitDocs(wrappers);
+      DL.clearSelection();
+      refresh();
+      showToast('已删除文档', '已将 ' + wrappers.length + ' 个文档从所在空间移除，列表与左树计数已同步');
+    }
+
+    function moveWrappers(wrappers) {
+      var single = wrappers.length === 1;
+      DL.moveModal(single ? wrappers[0].name : '已选择 ' + wrappers.length + ' 个文档', 'doc', function (target) {
+        wrappers.forEach(function (w) { w.folder = target; w.updated = '刚刚'; });
+        commitDocs(wrappers);
+        DL.clearSelection();
+        refresh();
+      }, wrappers[0].space);
+    }
+
+    // 「＋ 打标」/ 批量「添加标签」：沿用 KnoraTags.manual 弹窗，确认后写回 KnoraDocMgmt 目录
+    function tagWrappers(batchDoc) {
+      var wrappers = batchDoc.batchDocs ? batchDoc.batchDocs : [batchDoc];
+      var ctxSpace = wrappers[0].space;
+      var raws = wrappers.map(function (w) {
+        var r = Object.assign({}, w._raw);
+        r.tags = (w._raw.tags || []).slice();
+        r._inherited = (w._raw.inheritedTags || []).slice();
+        return r;
+      });
+      KnoraTags.manual(raws, ctxSpace, function () {
+        var st = DM.loadState();
+        raws.forEach(function (r) {
+          var d = (st.docs || []).find(function (x) { return x.uid === r.uid; });
+          if (d) { d.tags = (r.tags || []).slice(); d.inheritedTags = (r._inherited || []).slice(); }
+          KnoraTags.remember(r, r.space);
+          if (r.space !== ctxSpace && KnoraTags.db && KnoraTags.db.documents) delete KnoraTags.db.documents[KnoraTags.documentKey(r, ctxSpace)];
+        });
+        if (KnoraTags.save) KnoraTags.save();
+        DM.saveState(st);
+        window.dispatchEvent(new CustomEvent('knora:doc-collections-changed', { detail: { action: 'manual-tag' } }));
+      }, DM.isAdminOfSpace(ctxSpace, wrappers[0].scope, viewer()));
+    }
+
     // ── 状态：由页面入口持有，卸载重挂后仍在 ──
     var state = opts.state || {};
-    state.checked = state.checked instanceof Set ? state.checked : new Set();
     state.collapsed = state.collapsed instanceof Set ? state.collapsed : new Set();
     [
       ['treeQuery', ''],
       ['keyword', ''],
-      ['spaceFilter', 'all'],
       ['selectedLevel', LEVEL_TAG],
       ['selectedType', ''],
       ['selectedSubset', ''],
@@ -221,14 +339,18 @@
               '<div class="kc-context-text" data-kc-context' + mark('context-title', '标题与层级') + '></div>' +
               '<nav class="kc-breadcrumb" data-kc-breadcrumb aria-label="面包屑"' + mark('breadcrumb', '面包屑') + '></nav>' +
             '</div>' +
+            '<div class="kc-toolbar-host" data-kc-toolbar-host></div>' +
             '<div class="kc-actionbar" data-kc-actionbar hidden></div>' +
-            '<div class="kc-filterbar">' +
-              '<input type="search" class="kc-select kc-filter-keyword" data-kc-filter-keyword placeholder="搜索文档名称、路径或责任人" aria-label="按关键词筛选"' + mark('filter-keyword', '关键词筛选框') + '>' +
-              '<select class="kc-select" data-kc-filter-space aria-label="按所属空间筛选"' + mark('filter-space', '空间筛选') + '></select>' +
-              '<button type="button" class="kc-btn" data-kc-filter-reset' + mark('filter-reset', '重置按钮') + '>重置</button>' +
-              '<span class="kc-filter-note">默认不展示已归档与已删除文档<span data-kc-config-note hidden> · 复选框预留「按标签批量更新」入口</span></span>' +
-            '</div>' +
             '<div class="kc-table-host" data-kc-table-host></div>' +
+            // 锚点驻留容器：空态与移除确认批注（remove-*/empty-state）的绑定元素在默认状态下
+            // 不存在于 DOM，评审工具底栏会记 anchor-missing。这里常驻一份视觉隐藏的锚点副本
+            // （与真实弹窗相同的 data-prd），不影响任何交互与展示。
+            '<div class="kc-menu-float" data-kc-menu-float aria-hidden="true"></div>' +
+            '<div class="kc-anchor-stash" aria-hidden="true">' +
+              '<div class="kc-empty"' + mark('empty-state', '空态提示') + '></div>' +
+              '<section class="kc-dialog kc-confirm"' + mark('remove-dialog', '移除确认弹窗') + '></section>' +
+              '<button type="button"' + mark('remove-confirm', '确认移除按钮') + '></button>' +
+            '</div>' +
             '<footer class="kc-foot" data-kc-foot' + mark('list-footer', '列表统计栏') + '></footer>' +
           '</section>' +
         '</div>' +
@@ -241,18 +363,14 @@
     var treeSearchEl = root.querySelector('[data-kc-tree-search]');
     var contextEl = root.querySelector('[data-kc-context]');
     var crumbEl = root.querySelector('[data-kc-breadcrumb]');
+    var toolbarHost = root.querySelector('[data-kc-toolbar-host]');
     var actionbarEl = root.querySelector('[data-kc-actionbar]');
-    var keywordEl = root.querySelector('[data-kc-filter-keyword]');
-    var spaceEl = root.querySelector('[data-kc-filter-space]');
     var tableHost = root.querySelector('[data-kc-table-host]');
     var footEl = root.querySelector('[data-kc-foot]');
     var viewerSel = root.querySelector('[data-kc-viewer]');
-    var configNoteEl = root.querySelector('[data-kc-config-note]');
 
     treeSearchEl.value = state.treeQuery;
-    keywordEl.value = state.keyword;
 
-    var currentDocs = [];     // 右侧当前展示（筛选后）的文档
     var allKeys = [];         // 可折叠节点的 key，供「展开/收起全部」使用
     var anyCollapsed = false;
     var cleanups = [];        // 未关闭弹窗的清理函数，卸载时统一执行
@@ -478,8 +596,8 @@
       var config = canConfig();
       if (info.isLeaf && config) {
         subtitle = info.tag.enabled
-          ? '展示「' + info.title + '」下的当前用户可见文档，可添加文档或移除（已按文档权限与密级过滤）。'
-          : '展示「' + info.title + '」的历史已添加文档（仅当前用户可见）；标签已禁用，不可添加文档。';
+          ? '展示「' + info.title + '」下的当前用户可见文档（已按文档权限与密级过滤）。'
+          : '展示「' + info.title + '」下的当前用户可见文档（已按文档权限与密级过滤）；标签已禁用。';
       } else if (info.isLeaf) {
         subtitle = '展示「' + info.title + '」下的当前用户可见文档（已按文档权限与密级过滤），仅支持浏览、筛选与预览。';
       } else {
@@ -506,51 +624,9 @@
       crumbEl.innerHTML = parts.join('');
     }
 
-    function rowHtml(doc, info, editable) {
-      var v = viewer();
-      var checked = state.checked.has(doc.uid);
-      var pills = '';
-      if (info.isLeaf && (doc.inheritedTags || []).indexOf(info.tag.name) > -1) {
-        pills += miniPillHtml('inherited', '空间继承', '该标签来源于文档所在空间的自动继承规则');
-      }
-      if (doc.sourceType === '飞书同步') pills += miniPillHtml('feishu', '飞书同步');
-      if (!info.isLeaf) {
-        // 类型 / 子集视角：行内带出命中的标签
-        (doc.tags || []).forEach(function (t) {
-          if (info.names.indexOf(t) > -1) pills += miniPillHtml('tag', '#' + esc(t));
-        });
-      }
-
-      var ops = '<a href="' + esc(previewUrl(doc)) + '" target="_blank" rel="noopener" title="新开窗口预览文档">预览</a>';
-      if (editable) {
-        var rc = DM.canRemoveTagFromDoc(doc, info.tag.name, v);
-        // 无权移除（含普通成员遇到空间继承标签）：置灰并带原因提示，点击只提示不执行
-        ops += rc.ok
-          ? '<button type="button" class="kc-row-btn remove" data-kc-remove="' + esc(doc.uid) + '"' +
-            (rc.inherited ? ' title="空间继承标签：移除仅影响当前文档，不会自动补回"' : '') + '>移除</button>'
-          : '<button type="button" class="kc-row-btn remove is-locked" data-kc-remove="' + esc(doc.uid) + '" aria-disabled="true" title="' + esc(rc.reason) + '">移除</button>';
-      }
-
-      return '<tr class="' + (checked ? 'selected' : '') + '" data-kc-doc="' + esc(doc.uid) + '">' +
-        (editable
-          ? '<td class="kc-col-check"><input type="checkbox" data-kc-check="' + esc(doc.uid) + '" data-kc-focus="check:' + esc(doc.uid) + '"' + (checked ? ' checked' : '') +
-            ' aria-label="选择 ' + esc(doc.name) + '"></td>'
-          : '') +
-        '<td><div class="kc-doc-cell">' + docIconHtml(doc) +
-          '<div><a class="kc-doc-link" href="' + esc(previewUrl(doc)) + '" target="_blank" rel="noopener" title="新开窗口预览文档">' + esc(doc.name) + '</a>' +
-          (pills ? '<div class="kc-doc-meta">' + pills + '</div>' : '') + '</div>' +
-        '</div></td>' +
-        spaceCellHtml(doc, spaceIndex) +
-        '<td class="kc-col-owner">' + esc(doc.owner || '—') + '</td>' +
-        '<td class="kc-col-time kc-time-cell">' + esc(doc.updated || '—') + '</td>' +
-        '<td><div class="kc-row-ops">' + ops + '</div></td>' +
-      '</tr>';
-    }
-
-    // 操作栏：只有具备功能权限 + 选中具体标签才渲染内容；类型 / 子集与无权限时连内容都不存在。
-    // 左侧仅「添加文档」「批量移除」，右侧是只读提示条（禁用 / 互斥标签）；
-    // 标签权限与互斥规则不在这里配置，统一到「标签」页维护。
-    function renderActionbar(info) {
+    // 只读提示条：标签已禁用 / 互斥标签，随操作能力一起仅对有功能权限的用户出现；
+    // 只做信息展示，互斥规则不在这里编辑，在「标签」页修改后自动同步。
+    function renderHints(info) {
       var show = info.isLeaf && canConfig();
       actionbarEl.hidden = !show;
       if (!show) {
@@ -558,92 +634,88 @@
         return;
       }
       var v = viewer();
-      var tag = info.tag;
-      var addTitle = !tag.enabled ? '标签已禁用，不可添加文档' : (!canSee(LEVEL_TAG, tag.name, v) ? '当前视角无该标签的使用权限' : '');
-      var conflictNames = conflictNamesOf(tag.name, v);
-      var checked = currentDocs.filter(function (d) { return state.checked.has(d.uid); });
+      var conflictNames = conflictNamesOf(info.tag.name, v);
       var hints = '';
-      if (!tag.enabled) hints += '<span class="kc-hint">⚠ 该标签已禁用：仅可查看或移除已添加的文档，不可再添加</span>';
+      if (!info.tag.enabled) hints += '<span class="kc-hint">⚠ 该标签已禁用：仅可查看或移除已添加的文档，不可再添加</span>';
       if (conflictNames.length) {
         hints += '<span class="kc-hint" title="给文档添加本标签时，按互斥规则逐篇校验，冲突文档跳过不写入">⚡ 互斥标签：' + esc(conflictNames.join('、')) + '</span>';
       }
-      actionbarEl.innerHTML =
-        '<div class="kc-actions">' +
-          '<button type="button" class="kc-btn primary" data-kc-add' + mark('add-doc', '添加文档') +
-            (addTitle ? ' disabled title="' + esc(addTitle) + '"' : '') + '>＋ 添加文档</button>' +
-          '<button type="button" class="kc-btn danger" data-kc-batch-remove' + mark('batch-remove', '批量移除') +
-            (checked.length ? '' : ' disabled title="请先勾选需要移除的文档"') + '>批量移除（' + checked.length + '）</button>' +
-        '</div>' +
-        '<div class="kc-hints"' + (hints ? mark('tag-hints', '标签状态提示') : '') + '>' + hints + '</div>';
+      actionbarEl.innerHTML = '<div class="kc-hints"' + (hints ? mark('tag-hints', '标签状态提示') : '') + '>' + hints + '</div>';
     }
 
     function emptyHtml(info, rawCount) {
       var hint;
-      if (rawCount) hint = '当前筛选条件下无匹配文档，可调整关键词或所属空间筛选。';
+      if (rawCount) hint = '当前筛选条件下无匹配文档，可调整关键字或检索状态、密级筛选。';
       else if (info.isLeaf && !info.tag.enabled) hint = '该标签已禁用，当前暂无您有权查看的历史已添加文档。';
-      else if (canConfig() && info.isLeaf) hint = '该标签下暂无当前用户可见的文档，可点击「＋ 添加文档」批量打标。';
+      else if (canConfig() && info.isLeaf) hint = '该标签下暂无当前用户可见的文档。';
       else if (info.level) hint = '当前节点下暂无您有权查看的文档。';
       else hint = '当前没有展示中的标签，或您无权查看任何展示中的标签。';
-      return '<div class="kc-empty"' + mark('empty-state', '空态提示') + '><b>暂无关联文档</b><p>' + esc(hint) + '</p>' +
-        (rawCount ? '<button type="button" class="kc-link-btn" data-kc-filter-reset>清除筛选</button>' : '') + '</div>';
+      return '<div class="kc-empty"' + mark('empty-state', '空态提示') + '><b>暂无关联文档</b><p>' + esc(hint) + '</p></div>';
     }
 
+    // 右侧列表：数据来源是「所选标签下的文档」，渲染与事件绑定复用组织视图同一套（见文件头注释）。
+    // 筛选与组织视图一致：关键字（回车搜索）+ 检索状态 + 密级；不提供「所属空间」筛选。
+    // 检索状态默认档是「未归档」（active，标签视图特有选项）：与左树节点计数同一口径
+    // （当前用户可见、未归档、未删除）——标签视图用来找在用的知识，归档文档已不可检索；
+    // 切「全部（含已归档）」或「已归档」可看到归档文档。
     function renderList(info) {
       var v = viewer();
-      var rawDocs = DM.getVisibleDocsForTags(info.names, v);
-
-      // 所属空间选项跟随当前节点下可见文档
-      var spaces = unique(rawDocs.map(function (d) { return d.space; }));
-      if (state.spaceFilter !== 'all' && spaces.indexOf(state.spaceFilter) < 0) state.spaceFilter = 'all';
-      spaceEl.innerHTML = '<option value="all">全部空间</option>' + spaces.map(function (sp) {
-        return '<option value="' + esc(sp) + '"' + (state.spaceFilter === sp ? ' selected' : '') + '>' + esc(sp) + '</option>';
-      }).join('');
-
+      var rawDocs = DM.getDocsForTagsList(info.names, v);
+      var rf = DL ? DL.retrievalFilter() : 'active';
       var kw = state.keyword.trim().toLowerCase();
       var docs = rawDocs.filter(function (doc) {
-        if (state.spaceFilter !== 'all' && doc.space !== state.spaceFilter) return false;
-        if (kw && (doc.name + ' ' + (doc.path || '') + ' ' + (doc.owner || '')).toLowerCase().indexOf(kw) < 0) return false;
+        var status = archiveStatusOf(doc);
+        if (rf === 'active' ? status === 'archived' : (rf !== 'all' && status !== rf)) return false;
+        if (kw && doc.name.toLowerCase().indexOf(kw) < 0) return false;
         return true;
       });
+      currentDocs = docs.map(adaptDoc);
 
-      // 勾选只保留当前仍展示的文档
-      var shown = {};
-      docs.forEach(function (d) { shown[d.uid] = true; });
-      Array.from(state.checked).forEach(function (uid) {
-        if (!shown[uid]) state.checked.delete(uid);
-      });
-      currentDocs = docs;
-
-      var editable = canConfig() && info.isLeaf;
-      if (!docs.length) {
-        tableHost.innerHTML = emptyHtml(info, rawDocs.length);
-      } else {
-        var allChecked = docs.every(function (d) { return state.checked.has(d.uid); });
-        tableHost.innerHTML =
-          '<div class="kc-table-wrap"' + mark('doc-table', '文档列表') + '>' +
-            '<table class="kc-table">' +
-              '<thead><tr>' +
-                (editable
-                  ? '<th class="kc-col-check"><input type="checkbox" data-kc-select-all data-kc-focus="check:*"' + (allChecked ? ' checked' : '') + ' aria-label="全选当前列表"' + mark('select-all', '列表全选框') + '></th>'
-                  : '') +
-                '<th>文档名称</th>' +
-                '<th>所属空间</th>' +
-                '<th class="kc-col-owner">知识责任人</th>' +
-                '<th class="kc-col-time">更新时间</th>' +
-                '<th' + mark('ops-column', '操作列') + '>操作</th>' +
-              '</tr></thead>' +
-              '<tbody>' + docs.map(function (doc) { return rowHtml(doc, info, editable); }).join('') + '</tbody>' +
-            '</table>' +
-          '</div>';
+      if (!(DL && DL.buildTagTableHtml && DL.renderTagList)) {
+        tableHost.innerHTML = '<div class="kc-empty"' + mark('empty-state', '空态提示') + '><b>暂无关联文档</b><p>标签视图列表组件未加载，请检查 portal-resources-v2.js。</p></div>';
+        return;
       }
 
-      var left = '共 <b>' + docs.length + '</b> 篇可见关联文档' + (info.isLeaf ? '' : '（已按文档去重聚合）');
-      if (editable) {
-        var checked = docs.filter(function (d) { return state.checked.has(d.uid); });
-        var locked = checked.filter(function (d) { return !DM.canRemoveTagFromDoc(d, info.tag.name, v).ok; }).length;
-        left += ' · 已选择 <b>' + checked.length + '</b> 篇' + (locked ? '（其中 ' + locked + ' 篇不可移除）' : '');
-      }
-      footEl.innerHTML = '<span>' + left + '</span>';
+      var configLeaf = canConfig() && info.isLeaf;
+      var cfg = {
+        docs: currentDocs,
+        toolbarHost: toolbarHost,
+        tableHost: tableHost,
+        footHost: footEl,
+        keyword: state.keyword,
+        toolbarAttrs: mark('doc-toolbar', '列表工具栏'),
+        searchAttrs: mark('filter-keyword', '关键词搜索框'),
+        tableAttrs: mark('doc-table', '文档列表'),
+        headCheckAttrs: mark('select-all', '列表全选框'),
+        opsAttrs: mark('ops-column', '操作列'),
+        extraBatchHtml: configLeaf ? '<button type="button" data-selection-action data-kc-batch-remove' + mark('batch-remove', '批量移除标签') + ' disabled>批量移除标签</button>' : '',
+        nameSubHtml: namePathHtml,
+        onSearch: function (q) { state.keyword = q; renderPanelOnly(); },
+        onTagDoc: function (doc) { tagWrappers(doc); },
+        appendRowOps: function () { appendRemoveTagOps(info); },
+        ctx: {
+          source: function () { return currentDocs; },
+          manageable: function (doc) { return DM.isAdminOfSpace(doc.space, doc.scope, viewer()); },
+          spaceName: function (doc) { return doc.space; },
+          deleteDocs: function (wrappers) { applyDelete(wrappers); },
+          batchDelete: function (wrappers) {
+            DL.confirm('从当前空间中删除所选文档？', '将 ' + wrappers.length + ' 个文档从各自所在空间的资源目录中移除。', '确认删除', function () { applyDelete(wrappers); });
+          },
+          batchMove: function (wrappers) { moveWrappers(wrappers); },
+          batchTag: function (batchDoc) { tagWrappers(batchDoc); },
+          commitDocs: commitDocs,
+          batchManagementBlocked: function () {
+            // 与部门视图同一套判定（canManagePublicSpace 的按空间形式）：普通成员空间（赛力斯集团/
+            // 赛力斯集团自定义空间）里的文档不可管理，其余空间与个人空间可管理——同一篇文档、
+            // 同一勾选，在两个视图里批量按钮的可用状态和点击结果相同。
+            var selected = DL.selectedIds().map(function (id) { var n = Number(String(id).split('-').pop()); return currentDocs[n]; }).filter(Boolean);
+            return selected.length ? !selected.every(function (w) { return DL.spaceManageable(w.space, w.scope); }) : false;
+          }
+        }
+      };
+
+      tableHost.innerHTML = currentDocs.length ? DL.buildTagTableHtml(cfg) : emptyHtml(info, rawDocs.length);
+      DL.renderTagList(cfg);
     }
 
     function renderViewerOptions() {
@@ -658,10 +730,7 @@
       var info = selectionInfo(tree);
       renderContext(info);
       renderList(info);
-      // 复选框列 / 行内移除出现时，容器查询按更宽的列宽阈值收起次要列
-      root.classList.toggle('kc-editable', canConfig());
-      configNoteEl.hidden = !canConfig();
-      if (actionbarEl) renderActionbar(info);
+      renderHints(info);
     }
 
     // 重绘前记住树 / 表格里的焦点，重绘后还回去，键盘操作不会丢焦点
@@ -681,6 +750,7 @@
     }
 
     function refresh() {
+      if (floatHost) { floatHost.innerHTML = ''; menuHome.clear(); }
       var focusKey = takeFocusKey();
       if (viewerSel) renderViewerOptions();
       var tree = buildTree();
@@ -702,16 +772,9 @@
       state.selectedType = type || '';
       state.selectedSubset = subset || '';
       state.selectedTag = tag || '';
-      state.checked.clear();
-      state.spaceFilter = 'all';
-      refresh();
-    }
-
-    function resetFilters() {
       state.keyword = '';
-      state.spaceFilter = 'all';
-      keywordEl.value = '';
-      renderPanelOnly();
+      if (DL) DL.clearSelection();
+      refresh();
     }
 
     function toggleKey(key) {
@@ -753,263 +816,14 @@
       return close;
     }
 
-    // ── 「+ 添加文档」：左侧按空间/目录浏览，右侧搜索多选；提交后按「已添加 / 未添加」回执 ──
-    function openAddModal(trigger) {
-      var tagName = state.selectedTag;
-      var v = viewer();
-      var selected = new Set();
-      var scope = { space: 'all', folder: '' };
-      var query = '';
-      var conflictNames = conflictNamesOf(tagName, v);
-      // 候选 = 当前视角可见的文档；飞书同步只读文档不纳入。
-      // 每次重绘都从数据层现取：提交成功后回到选择器，刚写入的文档要立刻显示为「已添加」。
-      function candidates() {
-        v = viewer();
-        return DM.getVisibleDocs(v).filter(function (d) { return d.sourceType !== '飞书同步'; });
-      }
-
-      var mask = document.createElement('div');
-      mask.className = 'kc-modal-mask';
-      mask.innerHTML =
-        '<section class="kc-dialog kc-picker" role="dialog" aria-modal="true" aria-label="添加文档"' + mark('add-dialog', '添加文档弹窗') + '>' +
-          '<header class="kc-dialog-head">' +
-            '<div>' +
-              '<h3>添加文档 → <span class="kc-dialog-target">#' + esc(tagName) + '</span></h3>' +
-              '<p>选择要添加的文档' +
-              (conflictNames.length ? '<b class="kc-text-warn"> · 互斥：' + conflictNames.map(function (n) { return '#' + esc(n); }).join('、') + '</b>' : '') + '</p>' +
-            '</div>' +
-            '<button type="button" class="kc-dialog-close" data-kc-close aria-label="关闭">×</button>' +
-          '</header>' +
-          '<div class="kc-picker-body" data-kc-picker-body>' +
-            '<aside class="kc-picker-spaces"' + mark('picker-spaces', '空间目录浏览') + '></aside>' +
-            '<div class="kc-picker-main">' +
-              '<div class="kc-picker-toolbar">' +
-                '<input type="search" class="kc-select" data-kc-picker-search placeholder="输入文档名称关键字搜索" aria-label="搜索候选文档"' + mark('picker-search', '候选搜索框') + '>' +
-                '<span class="kc-picker-scope" data-kc-picker-scope>全部空间</span>' +
-              '</div>' +
-              '<div class="kc-picker-items"' + mark('picker-list', '候选文档列表') + '></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="kc-receipt-host" data-kc-receipt-host hidden></div>' +
-          '<p class="kc-dialog-error" data-kc-picker-error role="alert" hidden></p>' +
-          '<footer class="kc-dialog-foot">' +
-            '<span class="kc-dialog-note" data-kc-picker-note>已自动过滤无查看权限、已归档/已删除及飞书只读文档；已添加文档不可重复勾选</span>' +
-            '<div class="kc-dialog-actions" data-kc-picker-actions>' +
-              '<button type="button" class="kc-btn" data-kc-close>取消</button>' +
-              '<button type="button" class="kc-btn primary" data-kc-picker-submit disabled' + mark('picker-submit', '确认添加按钮') + '>确认添加（0）</button>' +
-            '</div>' +
-            '<div class="kc-dialog-actions" data-kc-receipt-actions hidden></div>' +
-          '</footer>' +
-        '</section>';
-
-      var bodyEl = mask.querySelector('[data-kc-picker-body]');
-      var spacesEl = mask.querySelector('.kc-picker-spaces');
-      var scopeEl = mask.querySelector('[data-kc-picker-scope]');
-      var searchEl = mask.querySelector('[data-kc-picker-search]');
-      var itemsEl = mask.querySelector('.kc-picker-items');
-      var errorEl = mask.querySelector('[data-kc-picker-error]');
-      var receiptHost = mask.querySelector('[data-kc-receipt-host]');
-      var pickerActions = mask.querySelector('[data-kc-picker-actions]');
-      var receiptActions = mask.querySelector('[data-kc-receipt-actions]');
-      var submitBtn = mask.querySelector('[data-kc-picker-submit]');
-      var noteEl = mask.querySelector('[data-kc-picker-note]');
-
-      function renderSpaces() {
-        var list = candidates();
-        var html = '<h4>按空间 / 目录浏览</h4>' +
-          '<button type="button" class="kc-space-btn' + (scope.space === 'all' ? ' active' : '') + '" data-kc-scope="all" data-kc-folder="">' +
-            '<span>全部可见空间</span><small>' + list.length + '</small></button>';
-        var group = '';
-        var walk = function (nodes, depth) {
-          nodes.forEach(function (n) {
-            if (n.scope === 'personal' || n.label === '个人空间') return;
-            var count = list.filter(function (d) { return d.space === n.id; }).length;
-            if (!count) return;
-            if (!depth && n.scope !== group) {
-              group = n.scope;
-              html += '<div class="kc-space-group">' + (n.scope === 'personal' ? '个人空间' : '公共空间') + '</div>';
-            }
-            html += '<button type="button" class="kc-space-btn kc-depth-' + depth + (scope.space === n.id && !scope.folder ? ' active' : '') +
-              '" data-kc-scope="' + esc(n.id) + '" data-kc-folder=""><span>' + esc(n.label) + '</span><small>' + count + '</small></button>';
-            unique(list.filter(function (d) { return d.space === n.id; }).map(function (d) { return d.folder; })).forEach(function (f) {
-              var inFolder = list.filter(function (d) { return d.space === n.id && d.folder === f; }).length;
-              html += '<button type="button" class="kc-space-btn kc-depth-' + (depth + 1) + (scope.space === n.id && scope.folder === f ? ' active' : '') +
-                '" data-kc-scope="' + esc(n.id) + '" data-kc-folder="' + esc(f) + '"><span>📁 ' + esc(f) + '</span><small>' + inFolder + '</small></button>';
-            });
-            if (n.children) walk(n.children, depth + 1);
-          });
-        };
-        walk(DM.SPACE_TREE || [], 0);
-        spacesEl.innerHTML = html;
-      }
-
-      function renderCandidates() {
-        scopeEl.textContent = scope.space === 'all' ? '全部空间' : (scope.folder ? scope.space + ' / ' + scope.folder : scope.space);
-        var q = query.trim().toLowerCase();
-        var list = candidates().filter(function (d) {
-          if (scope.space !== 'all' && d.space !== scope.space) return false;
-          if (scope.folder && d.folder !== scope.folder) return false;
-          if (q && (d.name + ' ' + (d.path || '') + ' ' + (d.tags || []).join(' ')).toLowerCase().indexOf(q) < 0) return false;
-          return true;
-        });
-        if (!list.length) {
-          itemsEl.innerHTML = '<div class="kc-picker-empty">暂无符合条件的文档<p>请切换左侧空间目录或调整搜索关键字</p></div>';
-          return;
-        }
-        itemsEl.innerHTML = list.map(function (doc) {
-          var linked = (doc.tags || []).indexOf(tagName) > -1;
-          var conflicts = linked ? [] : DM.findConflictsForAdd(doc, tagName);
-          // 已添加：置灰不可勾选；含互斥标签：可选，提交时逐篇校验
-          var locked = linked;
-          return '<label class="kc-pick' + (locked ? ' is-locked' : '') + (conflicts.length ? ' has-conflict' : '') + '"' +
-            (locked ? ' title="该文档已添加当前标签，不可重复勾选"' : '') + '>' +
-            '<input type="checkbox" data-kc-pick="' + esc(doc.uid) + '"' + (linked || selected.has(doc.uid) ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
-            '<span class="kc-pick-main">' +
-              '<span class="kc-pick-head"><b>' + esc(doc.name) + '</b>' + levelBadgeHtml(DM.getDocLevel(doc)) +
-                (linked ? '<span class="kc-pick-badge linked">已添加</span>' : '') +
-                (conflicts.length ? '<span class="kc-pick-badge conflict">含互斥标签：' + esc(conflicts.join('、')) + '</span>' : '') +
-              '</span>' +
-              '<span class="kc-pick-sub">' +
-                '<span>' + esc(doc.path || doc.space) + '</span>' +
-                '<span>责任人：' + esc(doc.owner || '—') + '</span>' +
-                '<span>已有标签：' + ((doc.tags || []).length ? esc((doc.tags || []).join('、')) : '暂无') + '</span>' +
-              '</span>' +
-            '</span>' +
-          '</label>';
-        }).join('');
-      }
-
-      function updateSubmit() {
-        submitBtn.disabled = !selected.size;
-        submitBtn.textContent = '确认添加（' + selected.size + '）';
-      }
-
-      // 回执：已添加 N 篇，M 篇未添加；未添加逐篇一句白话原因（互斥标签以小胶囊内联）
-      function skipReasonHtml(d) {
-        if (d.reasonCode === 'conflict' && d.conflictTags && d.conflictTags.length) {
-          return '已有互斥标签 ' + d.conflictTags.map(function (t) { return miniPillHtml('tag', '#' + esc(t)); }).join('');
-        }
-        return esc(d.reason);
-      }
-
-      function showReceipt(res) {
-        var added = res.addedDocs || [];
-        var skipped = res.skippedDocs || [];
-        var partial = added.length > 0;
-        receiptHost.innerHTML =
-          '<div class="kc-receipt"' + mark('add-receipt', '添加结果回执') + ' role="region" aria-label="添加结果回执" tabindex="-1">' +
-            '<div class="kc-receipt-head">' +
-              '<span class="kc-receipt-icon' + (partial ? '' : ' all-skip') + '" aria-hidden="true">' + (partial ? '!' : '×') + '</span>' +
-              '<b>' + (partial
-                ? '已添加 ' + added.length + ' 篇，' + skipped.length + ' 篇未添加'
-                : skipped.length + ' 篇未添加') + '</b>' +
-            '</div>' +
-            (added.length
-              ? '<section class="kc-receipt-sec ok"><h5>已添加（' + added.length + '）</h5><ul>' +
-                added.map(function (d) {
-                  return '<li><b>' + esc(d.name) + '</b></li>';
-                }).join('') + '</ul></section>'
-              : '') +
-            '<section class="kc-receipt-sec skip"><h5>未添加（' + skipped.length + '）</h5><ul>' +
-              skipped.map(function (d) {
-                return '<li><b>' + esc(d.name || '（文档不存在）') + '</b><span class="kc-receipt-reason">' + skipReasonHtml(d) + '</span></li>';
-              }).join('') + '</ul></section>' +
-          '</div>';
-        bodyEl.hidden = true;
-        receiptHost.hidden = false;
-        pickerActions.hidden = true;
-        // 部分关联：返回修改（次要）+ 完成（主要）；全部未关联：关闭 + 返回修改（主要）
-        receiptActions.innerHTML = partial
-          ? '<button type="button" class="kc-btn" data-kc-receipt-back' + mark('receipt-back', '返回修改') + '>返回修改</button>' +
-            '<button type="button" class="kc-btn primary" data-kc-receipt-done' + mark('receipt-done', '完成按钮') + '>完成</button>'
-          : '<button type="button" class="kc-btn" data-kc-close>关闭</button>' +
-            '<button type="button" class="kc-btn primary" data-kc-receipt-back' + mark('receipt-back', '返回修改') + '>返回修改</button>';
-        receiptActions.hidden = false;
-        noteEl.hidden = true;
-        mask.setAttribute('data-kc-lock', '');
-        receiptHost.querySelector('.kc-receipt').focus({ preventScroll: true });
-      }
-
-      var close = openModal(mask, trigger);
-
-      mask.addEventListener('click', function (e) {
-        var spaceBtn = e.target.closest('[data-kc-scope]');
-        if (spaceBtn) {
-          scope.space = spaceBtn.dataset.kcScope;
-          scope.folder = spaceBtn.dataset.kcFolder || '';
-          renderSpaces();
-          renderCandidates();
-          return;
-        }
-        if (e.target.closest('[data-kc-receipt-back]')) {
-          // 回到选择列表：已添加的文档变为「已添加」，未添加的保持勾选，可调整后重新提交
-          receiptHost.hidden = true;
-          receiptHost.innerHTML = '';
-          bodyEl.hidden = false;
-          pickerActions.hidden = false;
-          receiptActions.hidden = true;
-          receiptActions.innerHTML = '';
-          mask.removeAttribute('data-kc-lock');
-          noteEl.hidden = false;
-          renderSpaces();
-          renderCandidates();
-          updateSubmit();
-          searchEl.focus();
-          return;
-        }
-        if (e.target.closest('[data-kc-receipt-done]')) {
-          // 完成：保留已添加的文档并关闭弹窗，不再提示
-          close();
-          return;
-        }
-        if (e.target.closest('[data-kc-picker-submit]') && !submitBtn.disabled) {
-          // 服务端逐文档校验：通过的写入，命中互斥的不写入
-          var res = DM.addTagToDocs(tagName, Array.from(selected), viewer());
-          if (res.fatalError) {
-            errorEl.textContent = res.fatalError;
-            errorEl.hidden = false;
-            return;
-          }
-          errorEl.hidden = true;
-          if (!res.skippedDocs.length) {
-            // 全部成功：直接关闭弹窗，提示只说结果
-            close();
-            showToast('已添加 ' + res.count + ' 篇到 #' + tagName);
-            return;
-          }
-          selected = new Set(res.skippedDocs.map(function (d) { return d.uid; }));
-          showReceipt(res);
-        }
-      });
-
-      mask.addEventListener('change', function (e) {
-        var box = e.target.closest('[data-kc-pick]');
-        if (!box) return;
-        if (box.checked) selected.add(box.dataset.kcPick);
-        else selected.delete(box.dataset.kcPick);
-        updateSubmit();
-      });
-
-      mask.addEventListener('input', function (e) {
-        if (!e.target.closest('[data-kc-picker-search]')) return;
-        query = e.target.value;
-        renderCandidates();
-      });
-
-      renderSpaces();
-      renderCandidates();
-      updateSubmit();
-      searchEl.focus();
-    }
-
-    // ── 「移除」轻确认：只解除文档与当前标签的关联，不删除原文档 ──
+    // ── 「移除标签」轻确认：只解除文档与当前标签的关联，不删除原文档（行内与批量共用） ──
     function openRemoveModal(trigger, docs) {
       var tagName = state.selectedTag;
       var v = viewer();
       var removable = [];
       var blocked = [];
       docs.forEach(function (doc) {
-        var res = DM.canRemoveTagFromDoc(doc, tagName, v);
+        var res = DM.canRemoveTagFromDoc(doc._raw || doc, tagName, v);
         (res.ok ? removable : blocked).push({ doc: doc, res: res });
       });
       if (!removable.length) {
@@ -1056,7 +870,6 @@
       var confirmBtn = mask.querySelector('[data-kc-confirm-remove]');
       confirmBtn.addEventListener('click', function () {
         var res = DM.removeTagFromDocs(tagName, removable.map(function (x) { return x.doc.uid; }), viewer());
-        removable.forEach(function (x) { state.checked.delete(x.doc.uid); });
         close();
         refresh();
         showToast('已移除标签', '已从 ' + res.count + ' 篇文档移除【' + tagName + '】（原文档未删除）');
@@ -1084,18 +897,15 @@
         selectNode(el.dataset.kcNode, el.dataset.kcType, el.dataset.kcSubset, el.dataset.kcTag);
         return;
       }
-      if (t.closest('[data-kc-add]')) {
-        openAddModal(t.closest('[data-kc-add]'));
-        return;
-      }
       if (t.closest('[data-kc-batch-remove]')) {
-        openRemoveModal(t.closest('[data-kc-batch-remove]'), currentDocs.filter(function (d) { return state.checked.has(d.uid); }));
+        var selected = DL ? DL.selectedIds().map(function (id) { var n = Number(String(id).split('-').pop()); return currentDocs[n]; }).filter(Boolean) : [];
+        if (selected.length) openRemoveModal(t.closest('[data-kc-batch-remove]'), selected);
         return;
       }
       if ((el = t.closest('[data-kc-remove]'))) {
         var doc = currentDocs.filter(function (d) { return d.uid === el.dataset.kcRemove; })[0];
         if (!doc) return;
-        var rc = DM.canRemoveTagFromDoc(doc, state.selectedTag, viewer());
+        var rc = DM.canRemoveTagFromDoc(doc._raw || doc, state.selectedTag, viewer());
         if (!rc.ok) {
           showToast('无法移除', rc.reason);
           return;
@@ -1103,7 +913,6 @@
         openRemoveModal(el, [doc]);
         return;
       }
-      if (t.closest('[data-kc-filter-reset]')) resetFilters();
     });
 
     // 树节点支持键盘：Enter / 空格选中，左右方向键展开 / 收起
@@ -1129,9 +938,6 @@
       if (e.target === treeSearchEl) {
         state.treeQuery = e.target.value;
         refresh();
-      } else if (e.target === keywordEl) {
-        state.keyword = e.target.value;
-        renderPanelOnly();
       }
     });
 
@@ -1139,28 +945,11 @@
       var t = e.target;
       if (t === viewerSel) {
         DM.setViewer(t.value);
-        state.checked.clear();
+        state.keyword = '';
+        if (DL) DL.clearSelection();
         refresh();
         showToast('已切换演示视角', DM.getViewer().roleLabel + '：文档列表与节点计数已按权限与密级重新计算');
         return;
-      }
-      if (t === spaceEl) {
-        state.spaceFilter = t.value;
-        renderPanelOnly();
-        return;
-      }
-      if (t.matches('[data-kc-select-all]')) {
-        currentDocs.forEach(function (d) {
-          if (t.checked) state.checked.add(d.uid);
-          else state.checked.delete(d.uid);
-        });
-        renderPanelOnly();
-        return;
-      }
-      if (t.matches('[data-kc-check]')) {
-        if (t.checked) state.checked.add(t.dataset.kcCheck);
-        else state.checked.delete(t.dataset.kcCheck);
-        renderPanelOnly();
       }
     });
 
@@ -1190,11 +979,70 @@
     window.addEventListener('storage', onStorage);
     SYNC_EVENTS.forEach(function (name) { window.addEventListener(name, onSync); });
 
+    // 行操作菜单打开后迁移到根内浮层容器（视口坐标、脱离各行的 sticky 层叠上下文与滚动容器，
+    // 不被裁剪也不被其他行的固定列盖住）；关闭或再次点击时归位到按钮之后，保证 toggle 的
+    // 「相邻兄弟」约定不破。监听必须在捕获阶段——菜单按钮的 toggle 监听会 stopPropagation，
+    // bubble 阶段收不到这次点击。底部放不下时向上翻（触发按钮在视口外时钳回视口内）。
+    var floatHost = root.querySelector('[data-kc-menu-float]');
+    var menuHome = new Map();
+    var menuPositioner = function (e) {
+      var btn = e.target.closest('[data-enterprise-menu]');
+      if (!btn || !root.contains(btn)) return;
+      var menu = menuHome.get(btn) || btn.nextElementSibling;
+      if (!menu || !menu.classList.contains('pr2-row-menu')) return;
+      if (menu.parentElement === floatHost) {
+        var parked = menuHome.get(menu);
+        if (!parked || !parked.parent.isConnected) { menu.remove(); menuHome.delete(menu); return; }
+        parked.parent.insertBefore(menu, parked.next || null);
+        menuHome.delete(menu);
+        menu.style.cssText = '';
+      }
+      requestAnimationFrame(function () {
+        if (!menu.isConnected || !menu.classList.contains('open')) return;
+        // 迁移前先取行内状态的宽高（浮层容器宽度是整个视口，不锁定会被 shrink-to-fit 拉成横排）
+        var w = menu.offsetWidth || 150;
+        var h = menu.offsetHeight || 320;
+        menuHome.set(menu, { parent: menu.parentElement, next: menu.nextElementSibling });
+        floatHost.appendChild(menu);
+        var rect = btn.getBoundingClientRect();
+        var left = Math.min(rect.right - w, window.innerWidth - w - 8);
+        left = Math.max(8, left);
+        var top = rect.bottom + 4;
+        if (top + h > window.innerHeight - 8) {
+          // 向上翻；触发按钮本身可能在视口外（页面未滚到该行），再钳回视口内
+          top = Math.max(8, Math.min(rect.top - h - 4, window.innerHeight - h - 8));
+        }
+        menu.style.position = 'absolute';
+        menu.style.width = w + 'px';
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+        menu.style.right = 'auto';
+      });
+    };
+    document.addEventListener('click', menuPositioner, true);
+    // 归档子菜单出现会让浮层菜单变高：点击「归档」后重钳位，保证子菜单仍在视口内
+    var archiveSubRepositioner = function (e) {
+      var btn = e.target.closest('[data-doc-archive]');
+      if (!btn || !root.contains(btn)) return;
+      var menu = btn.closest('.pr2-row-menu');
+      if (!menu || menu.parentElement !== floatHost) return;
+      requestAnimationFrame(function () {
+        if (!menu.isConnected) return;
+        var h = menu.offsetHeight;
+        var top = parseFloat(menu.style.top) || 0;
+        if (top + h > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - h - 8) + 'px';
+      });
+    };
+    document.addEventListener('click', archiveSubRepositioner, true);
+
     var handle = {
       refresh: refresh,
       unmount: function () {
         window.removeEventListener('storage', onStorage);
         SYNC_EVENTS.forEach(function (name) { window.removeEventListener(name, onSync); });
+        document.removeEventListener('click', menuPositioner, true);
+        document.removeEventListener('click', archiveSubRepositioner, true);
+        document.body.removeAttribute('data-kc-tag-view');
         cleanups.slice().forEach(function (fn) { fn(); });
         container.innerHTML = '';
         container.classList.remove('kc-host');

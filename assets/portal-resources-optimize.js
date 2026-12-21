@@ -81,6 +81,8 @@ function enhanceRows(){
 }
 function enhanceEmpty(){
   var table=content.querySelector('.enterprise-table');if(!table)return;
+  // 标签视图的空态由 doc-collections 自己渲染（kc-empty，含「暂无关联文档」），不叠组织视图空态
+  if(table.querySelector('.kc-empty'))return;
   var rows=table.querySelectorAll('.pr2-tr'),visible=Array.prototype.some.call(rows,function(r){return !r.hidden}),empty=table.querySelector('.opt-empty');
   if(!visible&&!empty){var filtered=!!content.querySelector('.pr2-stat.opt-on');empty=document.createElement('div');empty.className='opt-empty';empty.innerHTML=filtered?'<p>没有符合条件的文档</p><button type="button" data-opt-reset>清空筛选</button>':'<p>当前目录下还没有内容，可新建文件目录或上传文件。</p>';table.appendChild(empty)}
   if(visible&&empty)empty.remove();

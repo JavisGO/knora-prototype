@@ -656,6 +656,24 @@
     return result;
   }
 
+  // 标签视图右侧列表的数据源：可见文档 + 已归档文档（组织视图默认也列出已归档，口径一致）；
+  // 已删除文档不出现。左树计数仍走 getVisibleDocsForTags（不含已归档），两处口径不同是刻意保持的。
+  function getDocsForTagsList(tagNames, viewer) {
+    var set = {};
+    (tagNames || []).forEach(function (t) { set[t] = true; });
+    var seen = {};
+    var result = [];
+    (loadState().docs || []).forEach(function (doc) {
+      if (seen[doc.uid] || doc.deleted) return;
+      var matched = (doc.tags || []).some(function (t) { return !!set[t]; });
+      if (!matched) return;
+      if (!canViewDoc(doc, viewer) && !isDocArchivedLive(doc) && !doc.archived) return;
+      seen[doc.uid] = true;
+      result.push(doc);
+    });
+    return result;
+  }
+
   function findConflictsForAdd(doc, tagName) {
     var KT = window.KnoraTags;
     if (!KT || typeof KT.conflicts !== 'function') return [];
@@ -976,6 +994,8 @@
     canRemoveTagFromDoc: canRemoveTagFromDoc,
     getVisibleDocs: getVisibleDocs,
     getVisibleDocsForTags: getVisibleDocsForTags,
+    getDocsForTagsList: getDocsForTagsList,
+    isDocArchivedLive: isDocArchivedLive,
     findConflictsForAdd: findConflictsForAdd,
     addTagToDocs: addTagToDocs,
     removeTagFromDocs: removeTagFromDocs,
