@@ -7,6 +7,22 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
 const unique=a=>Array.from(new Set(a));
 const initial=[['重点客户','基础标签','客户特征'],['客户风险','基础标签','客户特征'],['高成长客户','基础标签','客户特征'],['轴承安装与维护','基础标签','技术产品'],['频域分析方法','基础标签','研发方向'],['已认证','管理标签','治理状态'],['审核中','管理标签','治理状态'],['内部数据','管理标签','安全等级'],['敏感数据','管理标签','安全等级'],['高频访问','行为标签','交互行为']];
 if(!db.tags.length){db.tags=initial.map((r,i)=>({id:'TAG'+(100+i),name:r[0],type:r[1],subset:r[2],enabled:true}));save()}
+/* 标签视图展示范围（1219）：db.viewDisplay 记录「在标签视图展示」的节点键（标签类型:X / 标签子集:类型/子集 / 标签:名称）。
+ * 键缺省即不展示；打开节点即带动全部下级，关闭父节点后下级恢复各自开关。只影响资源页标签视图与首页「最近更新的标签」卡。 */
+db.viewDisplay=db.viewDisplay||{};
+if(!db.viewDisplaySeeded){
+  db.creators=db.creators||{};db.policies=db.policies||{};
+  // 演示数据：客户特征子集整体打开（下级随上级）；频域分析方法单个打开（上级未打开）；治理状态、安全等级、行为标签等属性类不展示
+  db.viewDisplay['标签子集:基础标签/客户特征']=true;
+  db.viewDisplay['标签:频域分析方法']=true;
+  // 只读演示：王晨创建的标签对陈宇仅授予使用权限，展示开关置灰只读
+  if(!db.tags.some(t=>t.name==='采购降本专项')){
+    db.tags.push({id:'TAG190',name:'采购降本专项',type:'基础标签',subset:'技术产品',enabled:true,creator:'王晨'});
+    db.creators['标签:采购降本专项']='王晨';
+    db.policies['标签:采购降本专项']={mode:'restricted',members:['陈宇'],spaces:[],grants:[{kind:'person',name:'陈宇',permission:'use'}]};
+  }
+  db.viewDisplaySeeded=true;save();
+}
 function conflicts(names){let result=[];names.forEach((a,i)=>names.slice(i+1).forEach(b=>{let x=db.tags.find(t=>t.name===a),y=db.tags.find(t=>t.name===b);if(Object.values(db.exclusions||{}).some(r=>{const from=resolveNodes(r.source),to=resolveNodes(r.targets);return (from.includes(a)&&to.includes(b))||(from.includes(b)&&to.includes(a))})||(db.pairs[a]||[]).includes(b)||(db.pairs[b]||[]).includes(a)||(x&&y&&x.type===y.type&&x.subset===y.subset&&db.single.includes(x.type+'/'+x.subset)))result.push(a+' / '+b)}));return result}
 function modal(title,body,action,callback){const m=document.createElement('div');m.className='tg-mask';m.innerHTML='<section class="tg-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><h2>'+esc(title)+'</h2><button data-close aria-label="关闭">×</button></header><main>'+body+'<p class="tg-error" role="alert"></p></main><footer><button data-close>取消</button><button class="primary" data-save>'+esc(action||'保存')+'</button></footer></section>';document.body.append(m);m.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>m.remove());m.querySelector('[data-save]').onclick=()=>callback(m,()=>m.remove());m.querySelector('button').focus();m.addEventListener('keydown',e=>{if(e.key==='Escape')m.remove()});return m}
 const error=(m,s)=>m.querySelector('.tg-error').textContent=s;
@@ -18,6 +34,24 @@ function permission(level,name,user=currentUser){const key=level+':'+name;if(db.
 function canConfigure(level,name,user=currentUser){const key=level+':'+name;if(db.creators[key]===user)return true;if(permission(level,name,user)!=='manage')return false;const resolved=configuration(level,name);if(resolved.source!==key&&db.creators[resolved.source]!==db.creators[key])return false;return preferredGrants(resolved.value.grants||[],user).some(g=>g.permission==='manage'&&g.configure===true)}
 function visible(t){return permission('标签',t.name)!=='none'}
 function canEditTag(name){return permission('标签',name)==='manage'}
+/* 展示开关三态：open=自身打开；inherited=任一上级打开（随上级，不能单独关闭）；off=关闭（缺省） */
+function viewDisplayState(level,name,type){
+  const tag=level==='标签'?db.tags.find(t=>t.name===name):null;
+  if(level==='标签'&&!tag)return 'off';
+  const subType=level==='标签子集'?(type||db.subsets.find(s=>s.name===name)?.type||db.tags.find(t=>t.subset===name)?.type):null;
+  const ownKey=level==='标签类型'?('标签类型:'+name):level==='标签子集'?('标签子集:'+(subType||'')+'/'+name):('标签:'+name);
+  const parentOpen=level==='标签'?!!(db.viewDisplay['标签子集:'+tag.type+'/'+tag.subset]||db.viewDisplay['标签类型:'+tag.type]):level==='标签子集'?!!(subType&&db.viewDisplay['标签类型:'+subType]):false;
+  // 上级打开即带动下级（无排除）：只要任一上级打开，下级一律为随上级派生态，不能单独关闭
+  if(parentOpen)return 'inherited';
+  if(db.viewDisplay[ownKey])return 'open';
+  return 'off';
+}
+function setViewDisplay(level,name,type,on){
+  const key=level==='标签类型'?('标签类型:'+name):level==='标签子集'?('标签子集:'+(type||'')+'/'+name):('标签:'+name);
+  if(on)db.viewDisplay[key]=true;else delete db.viewDisplay[key];
+  save();window.dispatchEvent(new Event('knora:tag-view-scope'));
+}
+function viewShownTag(t){return viewDisplayState('标签',t.name)!=='off'}
 function choices(selected=[],filter=()=>true){return db.tags.filter(t=>t.enabled&&visible(t)&&filter(t)).map(t=>'<label class="tg-choice" data-search="'+esc(t.type+' '+t.subset+' '+t.name)+'"><input type="checkbox" value="'+esc(t.name)+'" '+(selected.includes(t.name)?'checked':'')+'><span>'+esc(t.name)+'<small>'+esc(t.type+' / '+t.subset)+'</small></span></label>').join('')}
 const checked=m=>Array.from(m.querySelectorAll('.tg-choice input:checked')).map(x=>x.value);
 
@@ -114,5 +148,5 @@ function seedInheritanceDemo(space){db.inheritDemoSpaces=db.inheritDemoSpaces||{
 function simulateInheritanceUpdate(space){const stored=JSON.parse(localStorage.getItem(KEY)||'{}');stored.spaces=stored.spaces||{};const rule=stored.spaces[space]||{enabled:true,tags:[]};rule.tags=unique([...rule.tags,'合同资料']);rule.tagMetadata=Object.assign({},rule.tagMetadata,{'合同资料':{by:'赵敏',at:new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}});rule.version=(rule.version||0)+1;stored.spaces[space]=rule;localStorage.setItem(KEY,JSON.stringify(stored))}
 
 function readSpaceRule(space){try{const stored=JSON.parse(localStorage.getItem(KEY));return stored?.spaces?.[space]}catch(e){return db.spaces[space]}}
-window.KnoraTags={resourceTagViews,seedInheritanceDemo,simulateInheritanceUpdate,readSpaceRule,aiState,reopenAi,availableTagTree,selectedTreeTags,wireTagTree:wireTree,tagChoices:choices,documentKey:docKey,db,save,configuration,permission,canConfigure,currentUser,visible,canEditTag,conflicts,policy,manual,ai,inheritance,hydrate,syncDoc,remember,scopeFields,wireScope,getScope,esc};
+window.KnoraTags={resourceTagViews,seedInheritanceDemo,simulateInheritanceUpdate,readSpaceRule,aiState,reopenAi,availableTagTree,selectedTreeTags,wireTagTree:wireTree,tagChoices:choices,documentKey:docKey,db,save,configuration,permission,canConfigure,currentUser,visible,canEditTag,viewDisplayState,setViewDisplay,viewShownTag,conflicts,policy,manual,ai,inheritance,hydrate,syncDoc,remember,scopeFields,wireScope,getScope,esc};
 })();

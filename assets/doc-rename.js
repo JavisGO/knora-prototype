@@ -114,7 +114,7 @@
       '    </p>' +
       '    <p class="dm-rename-error" id="dmRenameError" role="alert" hidden></p>' +
       '    <div class="dm-rename-sync-box">' +
-      '      <b>联动同步说明：</b>重命名后将实时同步至文档列表、文档详情、全部历史版本（v1/v2/v3）及知识文档合集（标签），不触发重新切片解析；历史审批单保留原名称快照。' +
+      '      <b>联动同步说明：</b>重命名后将实时同步至文档列表、文档详情、全部历史版本（v1/v2/v3）及标签视图，不触发重新切片解析；历史审批单保留原名称快照。' +
       '    </div>' +
       '  </div>' +
       '  <footer class="dm-rename-foot">' +
