@@ -172,9 +172,8 @@
 /* 主体：左树右表 */
 .kc-body {
   display: grid;
-  /* 评审工具里原型区较窄（约 1100px）：左树收窄，把宽度让给右侧列表；
-   * 1221 复用部门视图 13 列表格后进一步收窄，保证 1440 宽下名称列能到 20 字左右 */
-  grid-template-columns: clamp(224px, 17vw, 244px) minmax(0, 1fr);
+  /* 评审工具里原型区较窄（约 1100px）：左树收窄，把宽度让给右侧列表 */
+  grid-template-columns: clamp(236px, 20vw, 272px) minmax(0, 1fr);
   gap: 13px;
   align-items: start;
   min-height: 560px;
@@ -183,8 +182,7 @@
 .kc-tree-panel,
 .kc-main {
   min-width: 0;
-  /* 行操作菜单（组织视图下拉）需要溢出到容器外，不能再裁剪 */
-  overflow: visible;
+  overflow: hidden;
   border: 1px solid var(--kc-line-strong);
   border-radius: var(--kc-radius);
   background: #fff;
@@ -1495,196 +1493,4 @@
 
 .kc-tree-panel .pr2-view-toggle + .kc-search {
   margin-top: 8px;
-}
-
-/* ── 右侧列表改用组织视图文档列表（1219 决议）：标签视图内的少量适配样式 ── */
-
-/* 名称下方的路径行：所属空间两级展示，完整路径悬停可见 */
-.pr2-table .pr2-doc-name .pr2-doc-path {
-  display: block;
-  margin: 1px 0;
-  color: #8d9aad;
-  font-size: 11px;
-}
-
-/* 行操作菜单里的「移除标签」置灰（无权移除，含普通成员遇空间继承标签） */
-.pr2-row-menu button[disabled]:not(.dm-rename-disabled) {
-  color: #b9c3d1;
-  cursor: not-allowed;
-}
-
-/* 工具栏宿主与提示条：复用组织视图 .pr2-command，容器内不再叠加额外留白 */
-.kc-main .pr2-command {
-  border-bottom: 1px solid #edf1f5;
-  background: var(--kc-bg-soft, #f7f9fb);
-}
-
-/* ── 1221 第二轮：右侧表格布局适配（全部仅标签视图作用域，不改组织视图 .enterprise-table 模板） ── */
-
-/* 名称下方标签：整体换行、单个标签自身不折行（复用后名称列承载行内标签与「＋打标」） */
-.kc-main .pr2-doc-name small {
-  flex-wrap: wrap;
-}
-.kc-main .pr2-doc-name small em,
-.kc-main .pr2-doc-name small button {
-  white-space: nowrap;
-}
-
-/* 列表区域成为横向滚动容器（body 不横向滚动）：更窄视口下横向滚动，操作列粘性固定在右侧 */
-.kc-main [data-kc-table-host] {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.kc-main .pr2-table {
-  margin: 0 10px;
-}
-/* decorateArchive 给表格加的 pr2-archive-table 自带 overflow-x:auto，会把横向滚动和
- * 竖向菜单裁剪都截在表格层；标签视图统一交给 [data-kc-table-host] 滚动 */
-.kc-main .pr2-archive-table {
-  overflow: visible;
-}
-
-/* 行与表头改 flex 布局：粘性固定列在 flex 行内始终有效（grid 轨道会约束 sticky 失效）；
- * 13 列窄间距模板：名称列弹性保底 240px（1440 宽约可见 20 字），其余列按内容最小宽压缩 */
-.kc-main .enterprise-table .pr2-th,
-.kc-main .enterprise-table .pr2-tr {
-  display: flex;
-  align-items: center;
-}
-.kc-main .enterprise-table .pr2-th > *,
-.kc-main .enterprise-table .pr2-tr > * {
-  flex: 0 0 auto;
-  min-width: 0;
-  padding-left: 6px;
-  padding-right: 6px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(1),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(1) {
-  flex-basis: 30px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(2),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(2) {
-  flex: 1 0 260px;
-  max-width: 420px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(3),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(3) {
-  flex-basis: 42px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(4),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(4) {
-  flex-basis: 42px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(5),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(5) {
-  flex-basis: 60px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(6),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(6) {
-  flex-basis: 48px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(7),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(7) {
-  flex-basis: 104px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(8),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(8) {
-  flex-basis: 72px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(9),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(9) {
-  flex-basis: 48px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(10),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(10) {
-  flex-basis: 44px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(11),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(11) {
-  flex-basis: 46px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(12),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(12) {
-  flex-basis: 46px;
-}
-.kc-main .enterprise-table .pr2-th > *:nth-child(13),
-.kc-main .enterprise-table .pr2-tr > *:nth-child(13) {
-  flex-basis: 92px;
-}
-
-/* 行底色：给粘性操作列与悬停态（.pr2-tr:hover 背景 #f8fbff 经 inherit 联动）垫底；
- * 表头行同白底，粘性「操作」表头经 inherit 获得实底 */
-.kc-main .enterprise-table .pr2-tr,
-.kc-main .enterprise-table .pr2-th {
-  background: #fff;
-}
-
-/* 操作列固定在右侧：横向滚动时始终可见（含表头），下拉菜单经 fixed 定位落到视口内、不被裁剪 */
-.kc-main .enterprise-table .pr2-th > *:last-child,
-.kc-main .enterprise-table .pr2-tr > *:last-child {
-  position: sticky;
-  right: 0;
-  background: inherit;
-  box-shadow: -10px 0 12px -12px rgba(23, 35, 68, 0.28);
-}
-.kc-main .enterprise-table .pr2-tr > *:last-child {
-  overflow: visible;
-}
-
-/* 锚点驻留容器：弹窗/空态批注的绑定元素默认态常驻 DOM（视觉隐藏），供评审工具定位 */
-.kc-anchor-stash {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* fixed 定位的行操作菜单在标签视图内提到弹窗层之下、页面元素之上，翻转到顶部时不被工具栏区叠压 */
-.kc-main .pr2-row-menu {
-  z-index: 260;
-}
-
-/* 行操作菜单浮层：视口坐标容器，菜单脱离各行的 sticky 层叠上下文与滚动容器 */
-.kc-menu-float {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 260;
-}
-.kc-menu-float .pr2-row-menu {
-  position: absolute;
-  pointer-events: auto;
-  /* 迁移后立即按最终布局定位：禁用打开过渡，避免按中间态高度误判翻转 */
-  transition: none;
-}
-
-/* 浮层里的行菜单按钮沿用组织视图菜单按钮样式（原选择器依赖 .pr2-row-actions 祖先，迁移后失配） */
-.kc-menu-float .pr2-row-menu button {
-  width: 100%;
-  height: 34px;
-  display: block;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 0;
-  background: #fff;
-  color: #176ef3;
-  text-align: left;
-  white-space: nowrap;
-}
-.kc-menu-float .pr2-row-menu button:hover {
-  background: #eef5ff;
-}
-.kc-menu-float .pr2-row-menu button.danger {
-  color: #ef4c4c;
-}
-.kc-menu-float .pr2-row-menu button[disabled] {
-  color: #b9c3d1;
-  cursor: not-allowed;
 }
