@@ -22,7 +22,8 @@ function enhanceHeader(){
   if(meta.innerHTML)title.appendChild(meta);
 }
 
-function checked(){return content.querySelectorAll('.enterprise-table input[data-pr2-select]:checked:not([data-pr2-select$="-all"])').length}
+/* 勾选对象中文档与文件夹一并计入：只勾文件夹时批量操作栏同样出现（只作用于文档的按钮保持置灰） */
+function checked(){return content.querySelectorAll('.enterprise-table input[data-pr2-select]:checked:not([data-pr2-select$="-all"]),.enterprise-table .pr2-folder-row input[type="checkbox"]:checked').length}
 function syncSelection(){
   var bar=content.querySelector('.pr2-command.enterprise');if(!bar)return;
   var n=checked(),on=n>0;bar.classList.toggle('opt-selecting',on);
@@ -95,11 +96,11 @@ function enhance(){
 new MutationObserver(function(){clearTimeout(timer);timer=setTimeout(enhance,60)}).observe(content,{childList:true,subtree:true});
 enhance();
 
-content.addEventListener('change',function(e){if(e.target.matches('input[data-pr2-select]'))setTimeout(syncSelection,0)});
+content.addEventListener('change',function(e){if(e.target.matches('input[data-pr2-select],.pr2-folder-row input[type="checkbox"]'))setTimeout(syncSelection,0)});
 content.addEventListener('click',function(e){
   var card=e.target.closest('.pr2-stat.opt-clickable');
   if(card){var on=!card.classList.contains('opt-on');content.querySelectorAll('.pr2-stat.opt-on').forEach(function(c){c.classList.remove('opt-on')});if(on)card.classList.add('opt-on');applyFilter();var old=content.querySelector('.opt-empty');if(old)old.remove();enhanceEmpty();return}
-  if(e.target.closest('[data-opt-clear]')){content.querySelectorAll('.enterprise-table input[data-pr2-select]:checked').forEach(function(i){i.checked=false;i.dispatchEvent(new Event('change',{bubbles:true}))});syncSelection();return}
+  if(e.target.closest('[data-opt-clear]')){content.querySelectorAll('.enterprise-table input[data-pr2-select]:checked,.enterprise-table .pr2-folder-row input[type="checkbox"]:checked').forEach(function(i){i.checked=false;i.dispatchEvent(new Event('change',{bubbles:true}))});syncSelection();return}
   if(e.target.closest('[data-opt-reset]')){content.querySelectorAll('.pr2-stat.opt-on').forEach(function(c){c.classList.remove('opt-on')});applyFilter();var old2=content.querySelector('.opt-empty');if(old2)old2.remove();enhanceEmpty()}
 });
 
