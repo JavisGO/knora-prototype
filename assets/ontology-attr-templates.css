@@ -1,0 +1,1869 @@
+/* ==================== 本体授权弹窗布局 + 属性权限模板（原型样式） ====================
+ * 在 portal-resources.html 里放在所有样式之后加载，只作用于带 .oat-dialog 的弹窗和 .oat-modal-mask，
+ * 不影响数据表、文档等其它授权弹窗。分两部分：
+ *   一、弹窗布局：按线上「实体授权」截图复原——「授权 | 行权限授权」页签 →「全体用户 | 指定用户」
+ *       →「查看已授权信息 | 新增授权」→ 左「授权对象」、右「授权范围」两张卡片。结构由
+ *       portal-resources-multitype.js 的 openOntologyAuthorization 输出（oat-* 类名），这里覆盖旧的
+ *       .data-auth-* 小字号样式。
+ *   二、属性权限模板：授权范围卡片头部的「选用模板 / 存为模板」，以及存为模板、新建模板、选用模板
+ *       （左右分栏）、删除与未保存确认等轻量弹窗。配套 ontology-attr-templates.js。
+ */
+/* ---------- 取色 ---------- */
+.oat-dialog,
+.oat-modal-mask {
+  --oat-blue: #2452f5;
+  --oat-blue-hover: #1a44dc;
+  --oat-blue-weak: #e8f2fe;
+  --oat-blue-weak-2: #d4e4fd;
+  --oat-ink: #1f2329;
+  --oat-ink-2: #646a73;
+  --oat-ink-3: #8f959e;
+  --oat-line: #dee0e3;
+  --oat-line-weak: #f0f1f3;
+  --oat-fill: #f5f6f7;
+  --oat-green: #23a55a;
+  --oat-green-bg: #e6f8ef;
+  --oat-danger: #f04452;
+  --oat-warn: #b45309;
+  --oat-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --oat-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23646a73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* ==================== 一、弹窗 ==================== */
+.data-admin-mask:has(> .oat-dialog) {
+  padding: 12px;
+}
+.data-admin-dialog.oat-dialog {
+  width: min(1320px, calc(100vw - 32px));
+  height: min(876px, 100%);
+  max-height: 100%;
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* 旧的「编辑授权」规则会把弹窗拉高到 1000px，这里保持不变 */
+.data-admin-dialog.oat-dialog:is([data-ontology-resource-id], .auth-unified-dialog):has(.oa-edit-grid) {
+  height: min(876px, 100%);
+  max-height: 100%;
+}
+
+/* ---------- 标题 + 说明 ---------- */
+.oat-dialog > .oat-header {
+  height: auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px 2px;
+  border-bottom: 0;
+}
+.oat-dialog > .oat-header h2 {
+  margin: 0;
+  color: var(--oat-ink);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.oat-dialog > .oat-header p {
+  margin: 4px 0 0;
+  color: var(--oat-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.oat-dialog > .oat-header p em {
+  margin-left: 6px;
+  color: var(--oat-ink-3);
+  font-style: normal;
+  font-family: var(--oat-mono);
+}
+.oat-dialog > .oat-header > button {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--oat-ink-3);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.oat-dialog > .oat-header > button:hover {
+  background: var(--oat-fill);
+  color: var(--oat-ink);
+}
+.oat-dialog > .oat-note {
+  margin: 0;
+  padding: 0 18px 8px;
+  background: none;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+.oat-dialog > .oat-note::before {
+  content: "ⓘ ";
+}
+/* 行为 / 流程 / 智能体没有顶部页签，说明行下面直接是分割线 */
+.oat-dialog:not(:has(> .oat-top-tabs)) > .oat-note {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--oat-line-weak);
+}
+
+/* ---------- 页签 ---------- */
+.oat-dialog > .oat-top-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 24px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--oat-line-weak);
+}
+.oat-top-tabs button,
+.oat-sub-tabs button {
+  position: relative;
+  height: 48px;
+  margin: 0;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  color: var(--oat-ink);
+  font-size: 16px;
+  line-height: 48px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-top-tabs button.active,
+.oat-sub-tabs button.active {
+  color: var(--oat-blue);
+  font-weight: 600;
+}
+.oat-top-tabs button.active::after,
+.oat-sub-tabs button.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--oat-blue);
+}
+.oat-sub-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 20px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--oat-line-weak);
+}
+.oat-sub-tabs button {
+  height: 50px;
+  line-height: 50px;
+}
+
+/* ---------- 舞台：授权页签的内容区；行权限页签整块滚动 ---------- */
+.oat-dialog > .oat-stage {
+  display: none;
+}
+.oat-dialog > .oat-stage.active {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 18px;
+  overflow: auto;
+}
+.oat-dialog > .oat-stage.active[data-oat-pane="row"] {
+  display: block;
+}
+.oat-dialog > .oat-stage > .row-permission-pane.data-auth-main-pane {
+  display: block;
+  overflow: visible;
+}
+.oat-dialog .v4-row-body {
+  max-height: none;
+}
+
+/* ---------- 全体用户 | 指定用户 ---------- */
+.oat-visibility {
+  flex: 0 0 auto;
+}
+.oat-choice-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.oat-choice-cards > label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.oat-choice-cards > label:hover {
+  border-color: #c9cbd1;
+}
+.oat-choice-cards > label:has(input:checked) {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue-weak);
+}
+.oat-choice-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--oat-blue);
+  font-style: normal;
+}
+.oat-choice-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.oat-choice-cards b {
+  display: block;
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.oat-choice-cards small {
+  display: block;
+  color: var(--oat-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- 单选 / 复选框（与截图一致：蓝色方形勾选、蓝色圆点单选） ---------- */
+.oat-dialog :is([name="ontologyVisibility"], [name="ontologyAuthRange"], [name="oa-range"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  border: 1.5px solid #c5c9d0;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+.oat-dialog :is([name="ontologyVisibility"], [name="ontologyAuthRange"], [name="oa-range"]):checked {
+  border: 5px solid var(--oat-blue);
+  background: #fff;
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  border: 1px solid #a8abb3;
+  border-radius: 4px;
+  background: #fff;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field])::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  transform: scale(0);
+  transition: transform 0.12s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]):checked {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue);
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]):checked::before {
+  transform: scale(1);
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]):indeterminate {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue);
+}
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-target], [data-v4-dept-all], [data-oat-field-all], [data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]):indeterminate::before {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  transform: none;
+  background: #fff;
+}
+/* 主键：始终勾选且不可取消，用略浅的蓝色表示锁定（以上勾选框规则同时作用于子弹窗里的模板属性列表） */
+:is(.oat-dialog, .oat-modal) :is([data-ontology-auth-field], [data-oa-field], [data-oat-tpl-field]):disabled {
+  border-color: #8dadf7;
+  background: #8dadf7;
+  cursor: not-allowed;
+}
+
+/* ---------- 查看已授权信息 / 新增授权：两个子页签共用下方一块区域 ---------- */
+.oat-dialog .oat-pane-inner.data-auth-main-pane {
+  display: none;
+}
+.oat-dialog .oat-pane-inner.data-auth-main-pane.active {
+  flex: 1 1 auto;
+  min-height: 320px; /* 更矮的窗口里让卡片内部自己滚动，整个内容区不出滚动条 */
+  margin-top: 12px;
+  display: block;
+}
+.oat-dialog .oat-pane-inner.auth-unified-pane {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: auto;
+  background: #fff;
+}
+.oat-dialog .auth-unified-output {
+  padding: 0;
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+
+/* ---------- 卡片通用 ---------- */
+.oat-dialog .oat-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.oat-card-head {
+  flex: 0 0 auto;
+  height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--oat-line-weak);
+}
+.oat-dialog .oat-card-head h3 {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.oat-dialog .oa-card > h3 {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--oat-line-weak);
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+/* 用户 | 角色 切换 */
+.oat-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 16px;
+  background: var(--oat-fill);
+}
+.oat-seg button {
+  height: 26px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--oat-ink-2);
+  font-size: 13px;
+  line-height: 26px;
+  cursor: pointer;
+}
+.oat-seg button.active {
+  background: #fff;
+  color: var(--oat-blue);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(31, 35, 41, 0.12);
+}
+
+/* ---------- 新增授权：左「授权对象」、右「授权范围」 ---------- */
+.oat-dialog .oat-pane-inner.active[data-ontology-auth-pane="grant"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(380px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* 左卡片：授权对象 */
+.oat-dialog .oat-targets .data-auth-target-panel {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  overflow: auto;
+}
+.oat-dialog .oat-targets .data-auth-target-panel.active:not([data-ontology-auth-panel="role"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* 筛选行 */
+.oat-dialog .data-auth-filter.permission-dynamic-filter {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.oat-dialog .permission-dynamic-filter > select,
+.oat-dialog .permission-dynamic-filter > input {
+  height: 34px;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--oat-line);
+  border-radius: 17px;
+  background-color: #fff;
+  color: var(--oat-ink);
+  font-size: 14px;
+  outline: none;
+}
+.oat-dialog .permission-dynamic-filter > select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  padding: 0 32px 0 16px;
+  background-image: var(--oat-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.oat-dialog .permission-dynamic-filter > select[data-oat-source] {
+  flex: 0 0 auto;
+  width: 132px;
+}
+.oat-dialog .permission-dynamic-filter > input {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 0 16px;
+}
+.oat-dialog .permission-dynamic-filter > input::placeholder {
+  color: #a8abb3;
+}
+.oat-dialog .permission-dynamic-filter > select:hover,
+.oat-dialog .permission-dynamic-filter > input:hover {
+  border-color: #c3c6cc;
+}
+.oat-dialog .permission-dynamic-filter > select:focus,
+.oat-dialog .permission-dynamic-filter > input:focus {
+  border-color: var(--oat-blue);
+}
+.oat-dialog .permission-dynamic-filter > button {
+  height: 34px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--oat-line);
+  border-radius: 17px;
+  background: #fff;
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 32px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-dialog .permission-dynamic-filter > button:hover {
+  border-color: var(--oat-blue);
+  color: var(--oat-blue);
+}
+/* 用户表：工号 | 姓名 | 所属部门 | 数据来源 */
+.oat-dialog .data-auth-user-table.permission-unified-target-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  overflow: auto;
+}
+.oat-dialog .permission-unified-target-table > div {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.oat-dialog .permission-unified-target-table.oat-users > div,
+.oat-dialog .permission-unified-target-table.oat-users > .data-auth-user-row {
+  height: 34px;
+  min-height: 0;
+  grid-template-columns: 44px minmax(110px, 1fr) minmax(140px, 1.2fr) minmax(110px, 1fr) 100px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--oat-line-weak);
+  border-radius: 0;
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: default;
+}
+.oat-dialog .permission-unified-target-table > div {
+  background: #fafbfc;
+}
+.oat-dialog .permission-unified-target-table > div > b {
+  font-weight: 500;
+}
+.oat-dialog .permission-unified-target-table > * > * {
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oat-dialog .permission-unified-target-table > * > :first-child {
+  padding: 0 0 0 6px;
+}
+.oat-dialog .permission-unified-target-table > * > :first-child > * {
+  vertical-align: middle;
+}
+.oat-dialog .permission-unified-target-table > * > * + * {
+  border-left: 1px solid var(--oat-line-weak);
+}
+.oat-dialog .permission-unified-target-table > * > :last-child {
+  padding-right: 0;
+  border-left: 0;
+}
+.oat-dialog .permission-unified-target-table > .data-auth-user-row {
+  height: auto;
+  min-height: 34px;
+}
+.oat-dialog .permission-unified-target-table > .data-auth-user-row > b,
+.oat-dialog .permission-unified-target-table > .data-auth-user-row > .oat-source {
+  font-weight: 400;
+  color: var(--oat-ink);
+}
+.oat-dialog .permission-unified-target-table > .data-auth-user-row:hover {
+  background: #fafbfc;
+}
+.oat-dialog .permission-unified-target-table > .data-auth-user-row:has(input:checked) {
+  background: #f0f5ff;
+}
+.oat-dialog .permission-unified-target-table > .data-auth-user-row[hidden] {
+  display: none;
+}
+/* 部门列在截图里是纯文字，不用胶囊 */
+.oat-dialog .permission-unified-target-table em,
+.oat-dialog .data-auth-user-table .permission-role-row em {
+  display: inline-block;
+  width: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-style: normal;
+  font-size: inherit;
+}
+/* 角色表沿用 4 列（勾选 | 角色名称 | 角色说明 | 所属空间 / 部门） */
+.oat-dialog .permission-unified-target-table:not(.oat-users) > div,
+.oat-dialog .permission-unified-target-table:not(.oat-users) > .data-auth-user-row {
+  height: 34px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--oat-line-weak);
+  border-radius: 0;
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+.oat-dialog .data-auth-target-panel > footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  height: 28px;
+  margin-top: 8px;
+  padding: 0 4px;
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+.oat-dialog .data-auth-target-panel > footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.oat-dialog .data-auth-target-panel > footer b {
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--oat-blue);
+  background: #eef3ff;
+  color: var(--oat-blue);
+  font-weight: 600;
+}
+
+/* 右卡片：授权范围 */
+.oat-dialog .oat-ranges {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 14px 0;
+}
+.oat-dialog .oat-ranges > label,
+.oat-dialog .oa-range > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.oat-dialog .oat-ranges > label:hover,
+.oat-dialog .oa-range > label:hover {
+  border-color: #c9cbd1;
+}
+.oat-dialog .oat-ranges > label:has(input:checked),
+.oat-dialog .oa-range > label:has(input:checked) {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue-weak-2);
+}
+.oat-dialog .oat-ranges b,
+.oat-dialog .oa-range b {
+  display: block;
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.oat-dialog .oat-ranges small,
+.oat-dialog .oa-range small {
+  display: block;
+  margin: 0;
+  color: var(--oat-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+.oat-dialog .oa-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+/* 属性勾选列表：新增授权与「编辑授权」共用同一组件，容器带边框，行数多时内部滚动 */
+.oat-dialog .oat-fields.data-auth-fields {
+  display: none;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 96px;
+  max-height: none;
+  margin: 10px 14px 0;
+  padding: 0;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.oat-dialog .oat-fields.data-auth-fields.active {
+  display: flex;
+}
+.oat-dialog .oa-edit-body > [data-oa-fields] {
+  display: none;
+  flex-direction: column;
+  margin-top: 10px;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.oat-dialog .oa-edit-body > [data-oa-fields]:not([hidden]) {
+  display: flex;
+}
+.oat-fields-tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--oat-line-weak);
+  background: #fafbfc;
+}
+.oat-check-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--oat-ink);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-check-all b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.oat-search {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0 0 auto;
+}
+.oat-search input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--oat-line);
+  border-radius: 15px;
+  background: #fff;
+  color: var(--oat-ink);
+  font-size: 13px;
+  outline: none;
+}
+.oat-search input::placeholder {
+  color: #a8abb3;
+}
+.oat-search input:hover {
+  border-color: #c3c6cc;
+}
+.oat-search input:focus {
+  border-color: var(--oat-blue);
+}
+.oat-field-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.oat-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid var(--oat-line-weak);
+  cursor: pointer;
+}
+.oat-field:last-child {
+  border-bottom: 0;
+}
+.oat-field:hover {
+  background: #fafbfc;
+}
+.oat-field[hidden] {
+  display: none;
+}
+.oat-field > i {
+  flex: 0 0 auto;
+  width: 22px;
+  color: var(--oat-ink-3);
+  font: 600 14px/1 var(--oat-mono);
+  font-variant: small-caps;
+  font-style: normal;
+  letter-spacing: -0.5px;
+  text-align: center;
+}
+.oat-field > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--oat-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oat-field > span em {
+  margin-left: 2px;
+  color: var(--oat-ink-2);
+  font-family: var(--oat-mono);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+}
+.oat-key {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--oat-blue-weak-2);
+  color: var(--oat-blue);
+  font-size: 12px;
+  font-weight: 500;
+}
+.oat-key svg {
+  width: 13px;
+  height: 13px;
+}
+/* 权限类型 + 有效期 */
+.oat-dialog .oat-meta {
+  flex: 0 0 auto;
+  padding: 12px 14px 12px 16px;
+}
+/* 选了「指定属性」时列表撑满，「权限类型 / 有效期」留在卡片底部 */
+.oat-dialog .oat-scope > .oat-fields.active + .oat-meta {
+  margin-top: 0;
+}
+.oat-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 6px;
+}
+.oat-meta-row:last-of-type {
+  margin-bottom: 6px;
+}
+.oat-meta-row b {
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.oat-meta-row small {
+  color: var(--oat-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.oat-dialog .oat-meta-row .oat-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--oat-green-bg);
+  color: var(--oat-green);
+  font-size: 13px;
+  font-style: normal;
+  line-height: 24px;
+}
+/* 有效期：一个胶囊里放「开始时间 → 结束时间」，聚焦后才切换成日期控件（见 bindOntologyDatePlaceholders） */
+.oat-period {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--oat-line);
+  border-radius: 17px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.oat-period:hover {
+  border-color: #c3c6cc;
+}
+.oat-period:focus-within {
+  border-color: var(--oat-blue);
+}
+.oat-period input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--oat-ink);
+  font-size: 14px;
+  text-align: left;
+  outline: none;
+}
+.oat-period input::-webkit-calendar-picker-indicator {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+.oat-period input::-webkit-datetime-edit {
+  padding: 0;
+}
+.oat-period input::placeholder {
+  color: #a8abb3;
+}
+.oat-period > i {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  color: var(--oat-ink-3);
+  font-style: normal;
+}
+.oat-calendar {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  width: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--oat-ink-3);
+  cursor: pointer;
+}
+.oat-calendar svg {
+  width: 16px;
+  height: 16px;
+}
+/* 行为 / 流程 / 智能体：权限固定为「使用」 */
+.oat-dialog .data-auth-fixed {
+  flex: 0 0 auto;
+  margin: 12px 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+}
+.oat-dialog .data-auth-fixed > i {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--oat-blue-weak-2);
+  color: var(--oat-blue);
+  font-size: 14px;
+  font-style: normal;
+}
+.oat-dialog .data-auth-fixed b {
+  color: var(--oat-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.oat-dialog .data-auth-fixed small {
+  margin-top: 2px;
+  color: var(--oat-ink-2);
+  font-size: 12px;
+}
+.oat-dialog .data-auth-fixed > em {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--oat-green-bg);
+  color: var(--oat-green);
+  font-size: 13px;
+  font-style: normal;
+}
+/* 全体用户：只配置权限类型与有效期 */
+.oat-dialog .ontology-all-settings {
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.oat-dialog .ontology-all-settings .oat-meta {
+  padding: 16px;
+}
+.oat-dialog .ontology-all-settings .oat-period {
+  max-width: 480px;
+}
+.oat-dialog .ontology-all-settings .oat-help {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+}
+
+/* ---------- 底部操作栏 ---------- */
+.oat-dialog > .oat-footer {
+  flex: 0 0 auto;
+  height: 58px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 18px;
+  border-top: 1px solid var(--oat-line-weak);
+  background: #fff;
+}
+.oat-dialog > .oat-footer.hidden {
+  display: none;
+}
+.oat-dialog > .oat-footer > span {
+  margin-right: auto;
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+.oat-dialog > .oat-footer button {
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--oat-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 30px;
+  cursor: pointer;
+}
+.oat-dialog > .oat-footer button:hover {
+  border-color: var(--oat-blue);
+  color: var(--oat-blue);
+}
+.oat-dialog > .oat-footer button.primary {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue);
+  color: #fff;
+}
+.oat-dialog > .oat-footer button.primary:hover:not(:disabled) {
+  border-color: var(--oat-blue-hover);
+  background: var(--oat-blue-hover);
+  color: #fff;
+}
+.oat-dialog > .oat-footer button:disabled,
+.oat-dialog > .oat-footer button.primary:disabled {
+  border-color: transparent;
+  background: var(--oat-fill);
+  color: #a8abb3;
+  cursor: not-allowed;
+}
+
+/* ---------- 查看已授权信息：已授权列表与「编辑授权」 ---------- */
+.oat-dialog .oa-resource {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--oat-fill);
+  gap: 12px;
+  color: var(--oat-ink-2);
+}
+.oat-dialog .oa-resource b {
+  color: var(--oat-ink);
+}
+.oat-dialog .oa-resource > span {
+  padding: 4px 12px;
+  border-radius: 14px;
+  border-color: var(--oat-line);
+}
+.oat-dialog .oa-tools {
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.oat-dialog .oa-tools input,
+.oat-dialog .oa-tools select {
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-color: var(--oat-line);
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+.oat-dialog .oa-tools select {
+  width: 150px;
+}
+.oat-dialog .oa-table th {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--oat-line);
+  background: var(--oat-fill);
+  color: var(--oat-ink);
+}
+.oat-dialog .oa-table td {
+  padding: 12px;
+}
+.oat-dialog .oa-edit-heading {
+  margin-bottom: 14px;
+}
+.oat-dialog .oa-edit-heading h3 {
+  font-size: 16px;
+}
+/* 编辑时标题行已写明资源，省掉资源条 */
+.oat-dialog .auth-unified-output:has(.oa-edit-grid) > .oa-resource {
+  display: none;
+}
+.oat-dialog .oa-edit-grid {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 18px;
+}
+.oat-dialog .oa-card {
+  border-color: var(--oat-line-weak);
+  border-radius: 10px;
+}
+.oat-dialog .oa-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+}
+.oat-dialog .oa-target > b {
+  color: var(--oat-ink);
+  font-size: 15px;
+}
+.oat-dialog .oa-target p,
+.oat-dialog .oa-target small {
+  margin: 0;
+  font-size: 13px;
+}
+.oat-dialog .oa-edit-body {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 14px;
+}
+.oat-dialog .oa-edit-body > .oat-meta {
+  padding: 14px 2px 0;
+}
+.oat-dialog .oa-edit-footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: 14px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--oat-line-weak);
+  background: #fff;
+}
+.oat-dialog .oa-edit-footer button {
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-color: var(--oat-line);
+  border-radius: 16px;
+  color: var(--oat-ink);
+  font-size: 14px;
+}
+.oat-dialog .oa-edit-footer .primary {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue);
+}
+
+/* ==================== 二、属性权限模板 ==================== */
+/* 卡片头部：标题在左，「选用模板 / 存为模板」在右 */
+.oat-tpl-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.oat-tpl-btn {
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--oat-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--oat-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 28px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-tpl-btn:hover {
+  border-color: var(--oat-blue);
+  color: var(--oat-blue);
+}
+/* 选用模板：右侧箭头表示点开是一个列表；套用模板后显示「模板：名称」并转为浅蓝底 */
+.oat-tpl-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 232px;
+}
+.oat-tpl-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oat-tpl-caret {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  margin-right: -3px;
+  color: var(--oat-ink-3);
+}
+.oat-tpl-pick.is-applied {
+  border-color: var(--oat-blue-weak-2);
+  background: var(--oat-blue-weak);
+  color: var(--oat-blue);
+}
+.oat-tpl-pick.is-applied:hover {
+  border-color: var(--oat-blue);
+  color: var(--oat-blue);
+}
+.oat-tpl-pick.is-applied .oat-tpl-caret {
+  color: var(--oat-blue);
+}
+/* 当前不是「指定属性」时存为模板不可用（仍可点击，点了会提示先选「指定属性」） */
+.oat-tpl-btn[aria-disabled="true"] {
+  border-color: var(--oat-line-weak);
+  background: var(--oat-fill);
+  color: #a8abb3;
+  cursor: not-allowed;
+}
+
+/* ---------- 轻量弹窗：存为模板 / 新建模板 / 选用模板（左右分栏） / 删除与未保存确认（可叠放） ---------- */
+.oat-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(31, 35, 41, 0.45);
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+.oat-modal {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(9, 26, 51, 0.28);
+  overflow: hidden;
+  animation: oat-modal-in 0.16s ease-out;
+}
+@keyframes oat-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.oat-modal > header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 12px;
+}
+.oat-modal > header h3 {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--oat-ink);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.oat-modal-close {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  margin: 0 -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--oat-ink-3);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.oat-modal-close:hover {
+  background: var(--oat-fill);
+  color: var(--oat-ink);
+}
+.oat-modal > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 18px 18px;
+  overflow: auto;
+}
+.oat-modal > footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--oat-line-weak);
+  background: #fff;
+}
+.oat-modal > footer button,
+.oat-split-actions button {
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--oat-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--oat-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 30px;
+  cursor: pointer;
+}
+.oat-modal > footer button:hover,
+.oat-split-actions button:hover {
+  border-color: var(--oat-blue);
+  color: var(--oat-blue);
+}
+.oat-modal > footer button.primary,
+.oat-split-actions button.primary {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue);
+  color: #fff;
+}
+.oat-modal > footer button.primary:hover,
+.oat-split-actions button.primary:hover {
+  border-color: var(--oat-blue-hover);
+  background: var(--oat-blue-hover);
+  color: #fff;
+}
+.oat-modal > footer button.danger {
+  border-color: var(--oat-danger);
+  background: var(--oat-danger);
+  color: #fff;
+}
+.oat-modal > footer button.danger:hover {
+  border-color: #d9303d;
+  background: #d9303d;
+  color: #fff;
+}
+/* 主按钮置灰（没有改动时的「保存修改」、空态下的「应用此模板」） */
+.oat-modal > footer button.primary:disabled,
+.oat-split-actions button.primary:disabled {
+  border-color: transparent;
+  background: var(--oat-fill);
+  color: #a8abb3;
+  cursor: not-allowed;
+}
+.oat-modal-intro {
+  margin: 0 0 14px;
+  color: var(--oat-ink-2);
+}
+.oat-modal-message {
+  margin: 0;
+  color: var(--oat-ink);
+}
+/* 属性标签串 */
+.oat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.oat-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--oat-blue-weak);
+  color: var(--oat-ink);
+  font-size: 13px;
+  line-height: 24px;
+}
+.oat-chip-key {
+  background: var(--oat-blue-weak-2);
+  color: var(--oat-blue);
+}
+/* 模板名称输入 */
+.oat-modal-field {
+  display: block;
+}
+.oat-modal-field > b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--oat-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.oat-modal-input {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--oat-line);
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.oat-modal-input:hover {
+  border-color: #c3c6cc;
+}
+.oat-modal-input:focus-within {
+  border-color: var(--oat-blue);
+}
+.oat-modal-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--oat-ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.oat-modal-input input::placeholder {
+  color: #a8abb3;
+}
+.oat-modal-input em {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.oat-modal-error {
+  display: block;
+  min-height: 18px;
+  margin: 4px 0 0;
+  color: var(--oat-danger);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ---------- 选用模板：左右分栏子弹窗 ----------
+ * 左栏 = 模板名称列表（新建 / 重命名 / 删除，点名称切换），右栏 = 该模板在当前对象全部属性上的勾选。
+ * 内容区定高：列表、属性多时各自内部滚动，切换模板时弹窗不跳动。 */
+.oat-modal.oat-modal-split {
+  width: min(720px, 100%);
+}
+.oat-modal-split > main {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 14px;
+  overflow: hidden;
+}
+/* 顶部提示：模板只用于当前对象，改模板不影响已授权用户 */
+.oat-split-intro {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 18px 12px;
+  color: var(--oat-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.oat-split {
+  flex: 0 0 auto;
+  width: 100%;
+  height: min(460px, calc(100vh - 210px));
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  /* 行高写成定值：两栏才有确定的高度，属性或模板多时列表才会各自在内部滚动，而不是把内容顶出弹窗 */
+  grid-template-rows: minmax(0, 1fr);
+}
+.oat-split[hidden],
+.oat-split-blank[hidden] {
+  display: none;
+}
+
+/* 左栏 */
+.oat-split-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 8px;
+  border-right: 1px solid var(--oat-line-weak);
+  background: var(--oat-fill);
+}
+.oat-split-side-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 8px 10px;
+  color: var(--oat-ink-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+.oat-split-side-head > span {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+}
+.oat-split-side-head b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #e4e6ea;
+  color: var(--oat-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+/* 「+ 新建模板」 */
+.oat-split-new {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  margin: 0;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--oat-blue-weak-2);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--oat-blue);
+  font: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-split-new:hover {
+  border-color: var(--oat-blue);
+  background: var(--oat-blue-weak);
+}
+.oat-split-new svg {
+  width: 12px;
+  height: 12px;
+}
+.oat-split-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.oat-split-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-bottom: 2px;
+  border-radius: 8px;
+  transition: background-color 0.12s;
+}
+.oat-split-item:hover {
+  background: #eceef1;
+}
+.oat-split-item.is-active {
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--oat-blue);
+}
+.oat-split-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  grid-row: 1 / span 2;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 4px 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+}
+.oat-split-pick:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--oat-blue);
+}
+.oat-split-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oat-split-item.is-active .oat-split-name {
+  color: var(--oat-blue);
+  font-weight: 600;
+}
+.oat-split-meta {
+  display: block;
+  margin-top: 1px;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+/* 轻量的行内操作：小字，悬停才上色 */
+.oat-split-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 5px 0;
+}
+.oat-split-ops button {
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--oat-ink-3);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.oat-split-ops button:hover {
+  color: var(--oat-blue);
+}
+.oat-split-ops button.danger:hover {
+  color: var(--oat-danger);
+}
+/* 行内重命名：名称换成输入框，右侧 ✓ / ✕；校验不通过时错误显示在输入框下方 */
+.oat-split-item.is-renaming {
+  align-items: center;
+  padding: 4px 6px 4px 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--oat-blue-weak-2);
+}
+.oat-split-item.is-renaming:hover {
+  background: #fff;
+}
+.oat-split-item.is-active.is-renaming {
+  box-shadow: inset 3px 0 0 var(--oat-blue), inset 0 0 0 1px var(--oat-blue-weak-2);
+}
+.oat-split-rename {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.oat-split-rename input {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--oat-blue);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--oat-ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.oat-split-rename button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--oat-ink-3);
+  cursor: pointer;
+}
+.oat-split-rename button:hover {
+  background: var(--oat-fill);
+  color: var(--oat-blue);
+}
+.oat-split-rename [data-oat-op="rename-cancel"]:hover {
+  color: var(--oat-danger);
+}
+.oat-split-rename button svg {
+  width: 14px;
+  height: 14px;
+}
+.oat-split-rename .oat-modal-error {
+  grid-column: 1 / -1;
+}
+
+/* 右栏 */
+.oat-split-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 18px 14px;
+  overflow: hidden;
+}
+.oat-split-head {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+.oat-split-head h4 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--oat-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oat-split-head p {
+  margin: 2px 0 0;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+/* 属性列表：当前对象的全部属性 + 复选框，沿用主弹窗同一套属性列表组件（主键置灰、必选） */
+.oat-tpl-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--oat-line-weak);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+/* 列表撑满右栏剩余高度：属性多时在列表内部滚动，底栏的「保存修改」始终可见 */
+.oat-split-main .oat-tpl-editor {
+  flex: 1 1 auto;
+}
+.oat-tpl-editor .oat-field {
+  height: 40px;
+}
+/* 已勾选数量显示在右栏标题下，工具行里的全选就不再重复带计数 */
+.oat-split-main .oat-check-all b {
+  display: none;
+}
+/* 「清空」：取消全部非主键属性 */
+.oat-link-btn {
+  flex: 0 0 auto;
+  height: 22px;
+  margin: 0 -4px 0 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--oat-ink-3);
+  font: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.oat-link-btn:hover {
+  background: var(--oat-blue-weak);
+  color: var(--oat-blue);
+}
+/* 右栏底栏：左侧是保存状态，右侧「撤销修改 / 保存修改」（按钮样式与弹窗底栏一致） */
+.oat-split-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+}
+.oat-split-state {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--oat-ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+.oat-split-main.is-dirty .oat-split-state {
+  color: var(--oat-warn);
+}
+
+/* 空态：当前对象一个模板都没有 */
+.oat-split-blank {
+  width: 100%;
+  height: min(300px, calc(100vh - 210px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+}
+.oat-split-blank svg {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  color: #c9cbd1;
+}
+.oat-split-blank b {
+  color: var(--oat-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.oat-split-blank span {
+  max-width: 400px;
+  margin-top: 4px;
+  color: var(--oat-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.oat-split-blank button {
+  height: 32px;
+  margin: 14px 0 0;
+  padding: 0 16px;
+  border: 1px solid var(--oat-blue);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--oat-blue);
+  font: inherit;
+  font-size: 14px;
+  line-height: 30px;
+  cursor: pointer;
+}
+.oat-split-blank button:hover {
+  background: var(--oat-blue);
+  color: #fff;
+}
+
+/* 弹窗打开期间，共用 #toast 抬到遮罩之上（默认 z-index 只有 180，会被弹窗遮住） */
+body.oat-dialog-open #toast {
+  z-index: 2400;
+  bottom: 40px;
+  padding: 10px 18px;
+  font-size: 13px;
+  line-height: 20px;
+  border-radius: 8px;
+}
+
+/* ---------- 窄屏：两张卡片上下排 ---------- */
+@media (max-width: 980px) {
+  .oat-dialog .oat-pane-inner.active[data-ontology-auth-pane="grant"],
+  .oat-dialog .oa-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oat-dialog .oat-pane-inner.active[data-ontology-auth-pane="grant"] {
+    min-height: 760px;
+  }
+  .oat-card-head {
+    gap: 8px;
+  }
+}

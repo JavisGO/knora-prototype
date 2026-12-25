@@ -1,11 +1,10 @@
-/* 知识文档合集（1218）：左树右表共享组件样式。
+/* 资源页标签视图（1218）：左树右表共享组件样式。
  * 全部以 .kc- 前缀作用域，不污染宿主页面；弹窗与轻提示挂在 body 上，同样只用自己的类名。
- * 颜色优先沿用 blueprint.css 的全局变量（--blue / --line 等），在标签页与工作台保持同一套观感。 */
+ * 颜色优先沿用 blueprint.css 的全局变量（--blue / --line 等），在工作台保持一套观感。 */
 
 .kc,
 .kc-modal-mask,
-.kc-toast,
-.kc-page-tabs {
+.kc-toast {
   --kc-blue: var(--blue, #0967f4);
   --kc-line: #e7edf5;
   --kc-line-strong: #dfe5ed;
@@ -37,7 +36,7 @@
   color: var(--kc-muted);
 }
 
-/* 顶栏：标题、模式、标签体系统计与收起全部（配置态另有演示视角切换） */
+/* 顶栏：标题、说明、标签体系统计、收起全部与演示视角切换 */
 .kc-topbar {
   display: flex;
   align-items: center;
@@ -59,23 +58,6 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--kc-ink);
-}
-
-.kc-mode-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #eaf3ff;
-  color: var(--kc-blue);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.kc-view .kc-mode-pill {
-  background: #f2f4f7;
-  color: #667085;
 }
 
 .kc-topbar-sub {
@@ -521,7 +503,7 @@
   text-decoration: underline;
 }
 
-/* 右侧：操作栏（仅配置态 + 具体标签） */
+/* 右侧：操作栏（有功能权限 + 具体标签才显示；display 规则会压过 hidden 属性，需显式声明） */
 .kc-actionbar {
   display: flex;
   align-items: center;
@@ -531,6 +513,10 @@
   padding: 10px 16px;
   border-bottom: 1px solid #edf1f5;
   background: #fff;
+}
+
+.kc-actionbar[hidden] {
+  display: none;
 }
 
 .kc-actions,
@@ -1132,18 +1118,13 @@
   color: #64748b;
 }
 
-.kc-pick-badge.no-edit {
-  background: #fff1f2;
-  color: #be123c;
-}
-
 .kc-pick-badge.conflict {
   border: 1px solid #fdba74;
   background: #fff7ed;
   color: #c2410c;
 }
 
-/* 部分成功回执 */
+/* 关联回执 */
 .kc-receipt-host {
   flex: 1;
   min-height: 0;
@@ -1191,12 +1172,6 @@
   color: #7c2d12;
 }
 
-.kc-receipt-head p {
-  margin: 2px 0 0;
-  color: #9a3412;
-  font-size: 12px;
-}
-
 .kc-receipt-sec {
   padding: 12px 16px;
 }
@@ -1241,25 +1216,9 @@
   color: #1f304a;
 }
 
-.kc-receipt-sec li small {
-  margin-left: 8px;
-  color: var(--kc-green);
-  font-size: 11px;
-}
-
 .kc-receipt-reason {
-  margin-top: 2px;
+  margin-left: 8px;
   color: #9a3412;
-}
-
-.kc-receipt-tags {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 4px;
-  color: #7c8aa0;
-  font-size: 11px;
 }
 
 /* 弹窗底部、错误提示、移出确认 */
@@ -1388,52 +1347,6 @@
   white-space: nowrap;
 }
 
-/* 标签页的页面级 Tab：「标签管理 | 知识文档合集」 */
-.kc-page-tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 22px;
-  margin: -4px 0 14px;
-  border-bottom: 1px solid var(--kc-line-strong);
-}
-
-.kc-page-tab {
-  position: relative;
-  height: 42px;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: #65728a;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.kc-page-tab:hover {
-  color: var(--kc-blue);
-}
-
-.kc-page-tab.active {
-  border-bottom-color: var(--kc-blue);
-  color: var(--kc-blue);
-  font-weight: 700;
-}
-
-.kc-page-tab:focus-visible {
-  border-radius: 6px;
-  outline: 2px solid #8fb9fa;
-  outline-offset: -2px;
-}
-
-.kc-page-host[hidden] {
-  display: none !important;
-}
-
-/* 切到「知识文档合集」时只隐藏原标签管理的整体外壳，不改动其内部任何节点 */
-.kc-page-hidden {
-  display: none !important;
-}
-
 /* 左树面板变窄：具体标签行缩进减小 */
 @container (max-width: 250px) {
   .kc-row-tag {
@@ -1442,10 +1355,10 @@
 }
 
 /* 右侧容器变窄时依次收起：更新时间 → 知识责任人；所属空间与操作始终保留。
-   阈值 = 该档各列最小宽度之和再留 10～20px 余量。配置态多一列复选框和行内「移出」，
-   同一档需要更宽，所以配置态先收起 */
+   阈值 = 该档各列最小宽度之和再留 10～20px 余量。有功能权限时多一列复选框和行内「移出」，
+   同一档需要更宽，所以先收起 */
 @container (max-width: 779px) {
-  .kc-manage .kc-col-time {
+  .kc-editable .kc-col-time {
     display: none;
   }
 }
@@ -1457,7 +1370,7 @@
 }
 
 @container (max-width: 659px) {
-  .kc-manage .kc-col-owner {
+  .kc-editable .kc-col-owner {
     display: none;
   }
 }
@@ -1515,4 +1428,69 @@
   .kc-filter-note {
     margin-left: 0;
   }
+}
+
+/* ═════════ 资源页宿主：左栏顶部「组织 | 标签」切换与标签视图占满布局 ═════════ */
+
+/* 切换按钮：组织视图时在左栏（.pr2-directory）顶部，标签视图时在左树面板顶部，同为左栏第一行 */
+.pr2-view-toggle {
+  display: flex;
+  gap: 4px;
+  margin: 10px 16px 0;
+  padding: 3px;
+  border: 1px solid #e3e9f2;
+  border-radius: 8px;
+  background: #f4f7fb;
+}
+
+.pr2-view-toggle button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #607087;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pr2-view-toggle button.active {
+  background: #0967f4;
+  color: #fff;
+  font-weight: 600;
+}
+
+.pr2-view-toggle button:not(.active):hover {
+  color: #17243f;
+}
+
+/* 组织视图：切换按钮下面紧接着原有的「空间目录」头部，间距收紧 */
+.pr2-directory .pr2-view-toggle {
+  margin-bottom: 10px;
+  padding-bottom: 3px;
+}
+
+.pr2-directory .pr2-view-toggle + header {
+  border-top: 1px solid #e7ebf0;
+}
+
+/* 标签视图：占据 pr2-app 整行（替代 组织 | 目录 双栏），组件自身再排左树右表 */
+.pr2-app-tags {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+}
+
+.pr2-kc-host {
+  min-width: 0;
+  padding: 12px 18px 24px;
+}
+
+/* 左树面板顶部：切换按钮插在搜索框之前，去掉面板内边距造成的双空隙 */
+.kc-tree-panel .pr2-view-toggle {
+  margin: 10px 10px 0;
+}
+
+.kc-tree-panel .pr2-view-toggle + .kc-search {
+  margin-top: 8px;
 }

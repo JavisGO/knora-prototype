@@ -51,6 +51,7 @@
   ];
 
   // Demo perspectives for verifying AC-A02 (anti-side-channel) & AC-A04 (inherited tag protection)
+  // docCollectionsConfig：功能权限「标签关联文档配置」，用户级开关，决定标签视图写操作入口是否出现
   var VIEWERS = {
     chenyu: {
       id: 'chenyu',
@@ -58,7 +59,17 @@
       roleLabel: '空间管理员（陈宇）',
       adminSpaces: ['赛豆企业', '赛力斯集团', '赛力斯企业空间', '赛力斯集团董事委员会', '采购组', '采购1组', '市场营销域', '创新业务空间'],
       memberSpaces: ['赛力斯集团自定义空间'],
-      personalOwner: true
+      personalOwner: true,
+      docCollectionsConfig: true
+    },
+    wangchen: {
+      id: 'wangchen',
+      name: '王晨',
+      roleLabel: '专题配置者（王晨）',
+      adminSpaces: [],
+      memberSpaces: ['赛豆企业', '赛力斯集团董事委员会', '采购组'],
+      personalOwner: false,
+      docCollectionsConfig: true
     },
     liuyang: {
       id: 'liuyang',
@@ -66,7 +77,8 @@
       roleLabel: '普通成员（刘洋）',
       adminSpaces: [],
       memberSpaces: ['采购组', '采购1组', '赛力斯集团自定义空间'],
-      personalOwner: false
+      personalOwner: false,
+      docCollectionsConfig: false
     }
   };
 
@@ -587,25 +599,28 @@
     return hasSpaceAccess(doc.space, doc.scope, v);
   }
 
-  // Detailed edit/tag permission check for ONE doc. The picker badge and the
-  // partial-success receipt share this single source of reasons.
+  // Tag-ability check for ONE doc (collections feature). With the feature
+  // permission, any doc the viewer can see is taggable — no doc-edit or
+  // space-admin requirement. The picker and the partial-success receipt
+  // share this single source of reasons.
   function checkDocTagEdit(doc, viewer) {
     var v = viewer || getViewer();
     if (!doc) return { ok: false, code: 'missing', reason: '文档不存在或已被删除' };
-    if (doc.deleted) return { ok: false, code: 'deleted', reason: '文档已删除，不可关联' };
-    if (isDocArchivedLive(doc)) return { ok: false, code: 'archived', reason: '文档已归档，不可关联' };
+    if (doc.deleted) return { ok: false, code: 'deleted', reason: '文档已删除，不可添加' };
+    if (isDocArchivedLive(doc)) return { ok: false, code: 'archived', reason: '文档已归档，不可添加' };
     if (!canViewDoc(doc, v)) return { ok: false, code: 'no-view', reason: '当前用户无该文档的查看权限' };
     if (doc.sourceType === '飞书同步') return { ok: false, code: 'readonly', reason: '飞书同步只读文档，不支持平台侧打标' };
-    if (!isAdminOfSpace(doc.space, doc.scope, v)) return { ok: false, code: 'no-edit', reason: '当前用户无该文档的编辑/打标权限' };
     return { ok: true, code: '', reason: '' };
   }
 
-  // Whether viewer has edit/tag permission on doc
+  // Whether viewer can tag doc (collections feature: visibility-only rule)
   function canEditDocTags(doc, viewer) {
     return checkDocTagEdit(doc, viewer).ok;
   }
 
-  // Whether viewer can remove a specific tag from a doc (respecting space-inherited tag restriction)
+  // Whether viewer can remove a specific tag from a doc. Space-inherited tags are the only
+  // removal restriction: users without space-admin rights on the doc's space cannot remove
+  // them (feature-permission holders included); space admins can, without auto re-adding.
   function canRemoveTagFromDoc(doc, tagName, viewer) {
     var v = viewer || getViewer();
     if (!canViewDoc(doc, v)) return { ok: false, reason: '无文档查看权限' };
@@ -613,9 +628,6 @@
     var admin = isAdminOfSpace(doc.space, doc.scope, v);
     if (inherited && !admin) {
       return { ok: false, reason: '空间继承标签仅空间管理员可移除' };
-    }
-    if (!admin) {
-      return { ok: false, reason: '仅空间管理员或个人空间本人可移除标签' };
     }
     return { ok: true, reason: '', inherited: inherited };
   }
@@ -658,11 +670,11 @@
     return hits;
   }
 
-  // Batch "新增关联知识" with PARTIAL SUCCESS (AC-04).
+  // Batch "添加文档" with PARTIAL SUCCESS (AC-04).
   //   1. Pre-checks (tag missing/disabled, viewer has no right to use the tag) block the whole batch.
-  //   2. Every document is validated on its own: edit/tag permission + tag mutual exclusion.
-  //   3. Documents that pass are written normally; documents that hit a conflict or lack edit
-  //      permission are SKIPPED without any write, so an existing tag is never silently replaced.
+  //   2. Every document is validated on its own: document visibility + tag mutual exclusion.
+  //   3. Documents that pass are written normally; documents that hit a conflict are SKIPPED
+  //      without any write, so an existing tag is never silently replaced.
   // Returns { ok, partial, count, addedDocs, skippedDocs, fatalError }.
   function addTagToDocs(tagName, docUids, viewer) {
     var v = viewer || getViewer();
@@ -675,8 +687,8 @@
     };
 
     // 1. Pre-checks: nothing is written when any of them fails
-    if (!tagObj) return blocked('标签「' + tagName + '」不存在或已删除，无法新增关联知识');
-    if (!tagObj.enabled) return blocked('标签「' + tagName + '」已禁用，不可新增关联知识');
+    if (!tagObj) return blocked('标签「' + tagName + '」不存在或已删除，无法添加文档');
+    if (!tagObj.enabled) return blocked('标签「' + tagName + '」已禁用，不可添加文档');
     if (typeof KT.permission === 'function' && KT.permission('标签', tagName, v.name) === 'none') {
       return blocked('当前用户无权使用标签「' + tagName + '」');
     }
@@ -701,7 +713,7 @@
       var edit = checkDocTagEdit(doc, v);
       if (!edit.ok) return skip(doc, uid, edit.code, edit.reason);
       if ((doc.tags || []).indexOf(tagName) > -1) {
-        return skip(doc, uid, 'linked', '已关联当前标签，无需重复关联');
+        return skip(doc, uid, 'linked', '已添加当前标签，无需重复添加');
       }
       var conflictTags = findConflictsForAdd(doc, tagName);
       if (conflictTags.length) {
@@ -820,7 +832,7 @@
     state.renames[renameKey(scope, space, docId, oldName)] = entry;
     if (dvKey) state.renames['dv:' + dvKey] = entry;
 
-    // 2. Update Knowledge Collections catalog (syncs portal-tags.html immediately)
+    // 2. Update tag-view docs catalog (syncs tag view immediately)
     var matchedInCatalog = false;
     state.docs.forEach(function (d) {
       var spaceMatch = d.space === space || (scope === 'personal' && d.scope === 'personal');
@@ -915,7 +927,7 @@
     return loadState().audits || [];
   }
 
-  // Sync tag deletion from portal-tags-v15 into collection docs
+  // Sync tag deletion from portal-tags-v15 into tag-view docs
   function onTagDeleted(tagName) {
     var state = loadState();
     var changed = false;
