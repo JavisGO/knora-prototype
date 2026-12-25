@@ -80,6 +80,16 @@ function renderStructuredAuthPanel(panel,kind,directory,selected,prefix){
  var org=directory.find(function(item){return item.shortName===selected})||directory[0],isUser=kind==='user',targetAttr=prefix==='data'?'data-data-auth-target':'data-ontology-auth-target';
  var rows=isUser?org.users.map(function(user){return '<label class="data-auth-user-row"><span><input type="checkbox" '+targetAttr+'="user" value="'+user[1]+'" data-org="'+org.shortName+'"></span><b>'+user[0]+'</b><b>'+user[1]+'</b><em>'+org.shortName+'</em></label>'}).join(''):org.roles.map(function(role){return '<label class="data-auth-user-row permission-role-row"><span><input type="checkbox" '+targetAttr+'="role" value="'+role+'" data-org="'+org.shortName+'"></span><b>'+role+'</b><b>'+roleDescription(role)+'</b><em>'+org.shortName+'</em></label>'}).join('');
  panel.innerHTML='<div class="data-auth-filter permission-dynamic-filter">'+orgSelectHtml(directory,org.shortName)+'<input placeholder="'+(isUser?'工号 / 姓名':'角色名称')+'"><button type="button">⌕</button><button type="button">↻ 重置</button></div><div class="data-auth-user-table permission-unified-target-table"><div><span></span><b>'+(isUser?'工号':'角色名称')+'</b><b>'+(isUser?'姓名':'角色说明')+'</b><b>所属空间 / 部门</b></div>'+rows+'</div><footer>共 '+(isUser?org.users.length:org.roles.length)+' 条 <span>‹　<b>1</b>　›</span></footer>';
+ /* 本体授权弹窗按线上「实体授权」样式：用户表补「数据来源」列，筛选行补来源下拉，搜索与重置可用。只改 prefix==='ontology' 的用户面板，数据表授权不变。 */
+ if(prefix==='ontology'&&isUser){var search=panel.querySelector('.permission-dynamic-filter input'),table=panel.querySelector('.data-auth-user-table'),buttons=panel.querySelectorAll('.permission-dynamic-filter button'),source=panel.querySelector('[data-dynamic-auth-org]'),head=table.firstElementChild;
+ source.insertAdjacentHTML('afterend','<select data-oat-source aria-label="数据来源"><option>全部来源</option><option>手动录入</option></select>');
+ buttons[0].remove();buttons[1].textContent='重置';buttons[1].setAttribute('data-oat-reset','');
+ search.setAttribute('aria-label','搜索授权对象');
+ head.lastElementChild.textContent='所属部门';head.insertAdjacentHTML('beforeend','<b>数据来源</b>');
+ table.classList.add('oat-users');table.querySelectorAll('.data-auth-user-row').forEach(function(row){row.insertAdjacentHTML('beforeend','<span class="oat-source">手动录入</span>')});
+ var filter=function(){var word=search.value.trim().toLowerCase(),origin=panel.querySelector('[data-oat-source]').value;table.querySelectorAll('.data-auth-user-row').forEach(function(row){row.hidden=(!!word&&row.textContent.toLowerCase().indexOf(word)<0)||(origin!=='全部来源'&&row.textContent.indexOf(origin)<0)})};
+ panel.oninput=function(e){if(e.target===search||e.target.hasAttribute('data-oat-source'))filter()};
+ buttons[1].onclick=function(){search.value='';panel.querySelector('[data-oat-source]').value='全部来源';filter()}}
  bindDynamicOrg(panel,function(next){renderStructuredAuthPanel(panel,kind,directory,next,prefix)});
 }
 function transferPathNodes(personal){
