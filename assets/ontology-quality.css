@@ -47,3 +47,9 @@ body.embedded.has-report .workspace{background:#f2f5f8}
 .drawer .drawer-close{width:32px;height:32px;padding:0;font-size:22px;line-height:1}
 .quality-suggestion h4:has(.process-link){display:flex;justify-content:space-between;gap:12px}
 .process-link{font-size:13px;white-space:nowrap;font-weight:500;color:var(--blue)}
+
+.quality-history-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;margin-right:10px;border:1px solid #d7e2ed;border-radius:8px;background:#fff;color:#526b82;cursor:pointer}
+.quality-history-icon:hover{color:#1766bf;border-color:#9dbfe1;background:#f3f8fd}
+.setup>.row>h2{margin-right:auto}
+/* Data quality field scope */
+.sampling .table{min-width:590px}

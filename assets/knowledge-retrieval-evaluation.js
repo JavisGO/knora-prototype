@@ -279,9 +279,10 @@
           <tbody>${taskRows}</tbody>
         </table>
       `}
-      <p class="kre-muted">${(activeTab === 'sets' ? db.sets : db.tasks).length ? '同一测评集可创建多次任务；任务保存当次测评集、知识库、召回设置和结果快照。' : '暂无记录，请先新建测评集或上传测评数据。'}</p>
+      <p class="kre-muted">${(activeTab === 'sets' ? db.sets : db.tasks).length ? '同一测评集可创建多次任务；任务保存当次测评集、知识库、召回设置和结果快照。' : activeTab === 'tasks' ? '暂无测评任务，可点击右上角「新建测评任务」。' : '暂无记录，请先新建测评集或上传测评数据。'}</p>
     `;
     shell('测评管理', body, null, null);
+    if (activeTab === 'tasks') window.mountTaskDeletion({root: dialog, store: db, save: persist, refresh: manager, status: taskStatus, icon: icons.remove});
   }
 
   function csvParse(text) {

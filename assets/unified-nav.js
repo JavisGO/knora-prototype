@@ -315,6 +315,7 @@
     }
    }catch{}
   }
+  list.unshift(...(window.ActionRollback?.notifications()||[]));
   if(!list.length)list.push({id:'demo-resource-share',title:'资源分享已生效',time:'演示消息',body:'采购管理办法.pdf 已分享至采购项目，可在项目资源中查看。'});
   return list.filter((m,i)=>list.findIndex(x=>x.id===m.id)===i);
  }

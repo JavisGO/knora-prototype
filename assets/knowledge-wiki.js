@@ -107,7 +107,7 @@ const enabledDocs = () => kbMeta.docNames.filter(n => kbMeta.docStates?.[n] !== 
 
 function persist(s) {
   try { localStorage.setItem(stateKey, JSON.stringify(s)); }
-  catch { toast('保存失败，请检查浏览器存储空间'); }
+  catch { toast('保存失败，请检查浏览器存储空间'); return false; }
 }
 
 function seed() {
@@ -282,6 +282,7 @@ function load() {
 }
 
 let state = load();
+const taskSelection = new Set();
 liveEntries().forEach(normalizeEntryRelations);
 
 function relationCode(r) {
@@ -322,7 +323,7 @@ function resolveEntryRelations(en) {
 function liveEntries() { return state.entries.filter(e => !e.deleted); }
 function entryById(id) { return state.entries.find(e => e.id === id); }
 function taskById(id) { return state.tasks.find(t => t.id === id); }
-function taskLabel(id) { const t = taskById(id); return t ? t.id + ' · ' + t.name : (id || '人工创建'); }
+function taskLabel(id) { const t = taskById(id); return t ? t.id + ' · ' + t.name : state.meta?.deletedSources?.[id] ? id + ' · ' + state.meta.deletedSources[id] + '（任务已删除）' : (id || '人工创建'); }
 function weekNew(time) {
   const t = new Date(String(time).replace(/-/g, '/')).getTime();
   return Date.now() - t < 7 * 24 * 3600 * 1000;
@@ -364,6 +365,7 @@ function render() {
   root.querySelector('.kw-nav').addEventListener('click', e => {
     const b = e.target.closest('[data-view]');
     if (!b) return;
+    if (view !== b.dataset.view) taskSelection.clear();
     view = b.dataset.view;
     render();
   });
@@ -414,7 +416,7 @@ function renderHome() {
   const cats = CATEGORIES.map(c => ({ c, n: es.filter(e => e.status === 2 && e.category === c).length }));
   const batches = {};
   es.forEach(e => {
-    if (!e.sourceTaskId) return;
+    if (!e.sourceTaskId || !taskById(e.sourceTaskId)) return;
     const b = batches[e.sourceTaskId] = batches[e.sourceTaskId] || { total: 0, last: e.updateTime };
     b.total++;
     if (e.updateTime > b.last) b.last = e.updateTime;
@@ -544,7 +546,8 @@ function renderEntries() {
   const catOptions = [{ value: 'all', label: '全部分类' }].concat(CATEGORIES.map(c => ({ value: c, label: c })));
   const statusOptions = Object.entries(STATUS).map(([v, l]) => ({ value: v, label: l }));
   const taskOptions = [{ value: 'all', label: '全部来源' }, { value: 'manual', label: '人工创建' }]
-    .concat(state.tasks.map(t => ({ value: t.id, label: t.id + ' · ' + t.name })));
+    .concat(state.tasks.map(t => ({ value: t.id, label: taskLabel(t.id) })))
+    .concat(Object.keys(state.meta?.deletedSources || {}).map(id => ({ value: id, label: taskLabel(id) })));
   sec.innerHTML =
     '<div class="kw-toolbar">'
     + '<input id="kwSearch" placeholder="搜索名称、别名、摘要、正文" value="' + esc(entryFilters.keyword) + '">'
@@ -899,7 +902,7 @@ function renderTasks() {
     + '<div class="kw-tablewrap"><table class="kw-table"><thead><tr>'
     + '<th>任务</th><th style="width:150px">模型</th><th style="width:90px">范围</th>'
     + '<th style="width:190px">阶段</th><th style="width:120px">产出词条</th><th style="width:86px">状态</th>'
-    + '<th style="width:140px">创建时间</th><th style="width:150px"></th>'
+    + '<th style="width:140px">创建时间</th><th style="width:188px">操作</th>'
     + '</tr></thead><tbody>'
     + (state.tasks.slice().sort((a, b) => b.createTime.localeCompare(a.createTime)).map(t =>
       '<tr data-task-row="' + esc(t.id) + '">'
@@ -917,6 +920,19 @@ function renderTasks() {
     + '</tbody></table></div>';
   bindRowOpen(sec);
   sec.querySelectorAll('[data-cancel-task]').forEach(b => b.onclick = () => cancelTask(b.dataset.cancelTask));
+  window.mountTaskDeletion({root: sec, store: state, wiki: true, selection: taskSelection, status: t => t.status,
+    save: removed => {
+      const previous = state.meta.deletedSources;
+      const sources = { ...previous };
+      for (const task of removed) {
+        if (state.entries.some(e => e.sourceTaskId === task.id)) sources[task.id] = task.name;
+      }
+      state.meta.deletedSources = sources;
+      if (persist(state) === false) {
+        state.meta.deletedSources = previous;
+        return false;
+      }
+    }, refresh: () => { render(); toast('已删除蒸馏任务'); }});
   sec.querySelector('#kwNewTask').onclick = openTaskForm;
 }
 

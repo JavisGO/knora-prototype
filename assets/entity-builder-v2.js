@@ -16,7 +16,7 @@ var state;
 var mappingOnly=false;
 function modelSteps(){return [1,2,4]}
 function openMapping(card){var u=new URL(location.href);var model=window.KnoraOntologyPublication&&window.KnoraOntologyPublication.modelForCard(card);u.searchParams.set('entityId',model&&model.entityKey||card.querySelector('.om-api').textContent.trim());u.searchParams.set('entityName',card.querySelector('h3').textContent.trim());if(model)u.searchParams.set('ontologyModel',model.id);else u.searchParams.delete('ontologyModel');u.searchParams.set('entityScope',card.dataset.projectOrigin==='shared'?'shared':'created');history.replaceState(null,'',u);load();mappingOnly=true;state.step=3;render()}
-window.KnoraEntityBuilder={openMapping:openMapping,state:function(){return state},save:function(){save()},select:function(card){page.querySelectorAll('[data-eb-active-card]').forEach(function(c){c.removeAttribute('data-eb-active-card')});card.dataset.ebActiveCard='1';load()}};
+window.KnoraEntityBuilder={defaults,openMapping:openMapping,state:function(){return state},save:function(){save()},select:function(card){page.querySelectorAll('[data-eb-active-card]').forEach(function(c){c.removeAttribute('data-eb-active-card')});card.dataset.ebActiveCard='1';load()}};
 function applyPropertyType(property){
   if(property[2]==='知识库'){if(['主键','标题'].includes(property[3]))property[3]='';const meta=property[7]??={};meta.title=false;['精确','全文','语义'].forEach(k=>meta[k]=false);property[6]=undefined;}
   const isEnum=property[2]==='枚举';

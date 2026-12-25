@@ -340,13 +340,14 @@
         <p class="oe-hint">测评集用于维护本体对象范围和测评问题；同一测评集可创建多次测评任务。</p>
       ` : `
         <table>
-          <thead><tr><th style="width:32%">任务名称</th><th style="width:36%">测评集</th><th style="width:16%">结果</th><th style="width:16%">操作</th></tr></thead>
+          <thead><tr><th style="width:28%">任务名称</th><th style="width:30%">测评集</th><th style="width:16%">结果</th><th style="width:20%">操作</th></tr></thead>
           <tbody>${taskRows}</tbody>
         </table>
         <p class="oe-hint">每次任务保存独立结果快照，统计与逐条结果可在报告中查看；下载表格包含任务配置、结果统计和逐条结果。</p>
       `}
     `;
     shell('测评集管理', body, '', null);
+    if (activeTab === 'tasks') window.mountTaskDeletion({root: panel, store: db, save: persist, refresh: manager, status: taskStatus, icon: icons.remove});
   }
 
   function elementLabel(item) {

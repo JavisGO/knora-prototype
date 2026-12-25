@@ -22,7 +22,7 @@
   const target=path=>P.target(path);
   const levelLabel = level => ({enterprise:'企业级本体',domain:'业务域级本体',department:'部门级本体',draft:'项目未发布本体'})[level]||'本体';
   function state() { const data=read(STORE, {models:[],requests:[],grants:[]});demoRequests().concat(demoEditRequests()).forEach(r=>{if(!data.requests.some(x=>x.id===r.id))data.requests.push(r);});return data; }
-  function save(data) { localStorage.setItem(STORE, JSON.stringify(data)); schedule();window.dispatchEvent(new Event('knora:ontology-publication-updated')); }
+  function save(data,change) { window.GraphVersions?.capture(data,change); localStorage.setItem(STORE, JSON.stringify(data)); schedule();window.dispatchEvent(new Event('knora:ontology-publication-updated')); }
   function config(space) { return read(CONFIG, {})[normalize(space)] || {required:false,nodes:[]}; }
   function modelId(type, api, owner) { return [owner || project(), type, api].join(':'); }
   function seeds() {
@@ -81,7 +81,7 @@
     const lines=['发起项目：'+(request.projectName||request.models[0].projectName)];
     request.models.forEach(m=>{
       lines.push((request.spaceOnly?'发布到空间 · V'+m.version:m.status==='草稿'||!m.version?'新增发布':'修改发布')+'：'+label(m.type)+'「'+m.name+'」 · '+m.api);
-      if(m.definition){const d=m.definition;if(d.properties)lines.push('模型属性：'+d.properties.map(p=>p[0]+'（'+p[1]+'）').join('、'));if(d.desc)lines.push('模型说明：'+d.desc);}
+      if(m.definition){const d=m.definition;if(d.properties)lines.push('模型属性：'+d.properties.map(p=>(p.name||p[0]||'—')+'（'+(p.api||p[1]||'—')+'）').join('、'));if(d.desc)lines.push('模型说明：'+d.desc);}
       else if(m.desc)lines.push('内容说明：'+m.desc);
     });
     lines.push('目标空间：'+request.target.path+'（'+levelLabel(request.target.level)+'）');
@@ -374,7 +374,7 @@
     const originalModels=models,exampleMode=models.every(m=>MODEL_TYPES.includes(m.type)&&!m.definition&&!m.draft);
     const building=models.every(m=>MODEL_TYPES.includes(m.type));
     const action=modelAction(models);
-    if(exampleMode)models=models.map(m=>publicationExample(m,m.version?exampleScenario||'structure':'first'));
+    if(exampleMode)models=models.map(m=>publicationExample(m,m.version?(exampleScenario==='failure'?'structure':exampleScenario||'structure'):'first'));
     const changes=models.flatMap(m=>actualDefinitionRows(m).map(r=>({...r,modelName:m.name}))),flows=models.filter(needsNewFlow),impacts=[];
     models.flatMap(impactRows).forEach(r=>{if(!impacts.some(x=>x.type===r.type&&x.name===r.name))impacts.push(r)});
     const countImpact=type=>new Set(impacts.filter(r=>r.type===type).map(r=>r.objectId||r.name)).size;
@@ -385,7 +385,7 @@
     const cards=models.map(m=>'<article class="op-release-model"><header><b>'+esc(m.name)+'</b><span>'+esc(label(m.type))+'</span><em>'+(m.version?'V'+m.version+' → V'+(m.version+1):'首次发布 · V1')+'</em></header><p>'+(!m.version?'首次发布，不生成新流程':needsNewFlow(m)?'涉及属性或映射变更，生成新流程':'不生成新流程')+'</p></article>').join('');
     const table=changes.length?'<div class="op-release-scroll"><table><thead><tr><th>变更内容项</th><th>内容值</th></tr></thead><tbody>'+changes.map(r=>'<tr><td><b>'+esc(r.item)+'</b>'+(models.length>1?'<small>'+esc(r.modelName)+'</small>':'')+'</td><td>'+esc(r.value)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="op-release-note">'+(models.every(m=>!m.version)?'首次发布，不进行版本差异对比，不生成新流程。':'未发现本次发布范围内的变更，不生成新流程。')+'</p>';
     const impactHtml=flows.length?'<section class="op-release-section"><h3>影响范围</h3><p class="op-release-note">展示受影响的关联实体、正反向关系、关系两端实体及引用该元素的事件、Action、流程和智能体。数据按当前元素全部实例统计，关联对象的数据不重复累计。</p><div class="op-release-scroll"><table><thead><tr><th>影响类型</th><th>影响对象</th></tr></thead><tbody>'+impacts.map(r=>'<tr><td>'+esc(r.type)+'</td><td><b>'+esc(r.name)+'</b>'+(r.type==='数据'?'<small>实例数据数量：'+esc(r.volume?r.volume+' 条':'待统计')+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div></section>':'';
-    const mask=modal(building?action+' · 版本差异与影响':'版本差异与影响',(exampleMode&&models.some(m=>m.version)?'<label class="op-field">发布场景<select data-op-example><option value="structure">属性变更</option><option value="mapping">字段与属性映射变更</option></select></label>':'')+'<section class="op-release-summary">'+summaryHtml+'</section><div class="op-release-models">'+cards+'</div><section class="op-release-section"><h3>本次发布变更</h3><p class="op-release-note">名称、标签变更不生成新流程；后续发布新增、删除、编辑属性或调整源表、映射字段时生成新流程。</p>'+table+'</section>'+impactHtml+'<aside class="op-release-warning"><b>是否继续发布？</b><p>'+(flows.length?'本次发布将为 '+flows.length+' 个元素生成新流程，请确认变更内容及影响范围。':'本次发布不生成新流程。')+' 原发布版本保留，数据同步单独执行。</p></aside>','<label class="op-release-confirm"><input type="checkbox" data-op-release-confirm>已确认本次发布内容'+(flows.length?'与影响范围':'')+'</label><button class="btn" data-op-close>返回修改</button><button class="btn primary" data-op-release-continue disabled>继续发布</button>');
+    const mask=modal(building?action+' · 版本差异与影响':'版本差异与影响',(exampleMode&&models.some(m=>m.version)?'<label class="op-field">发布场景<select data-op-example><option value="structure">属性变更</option><option value="mapping">字段与属性映射变更</option>' + (models.length===1&&models[0].type==='entity'?'<option value="failure">属性变更 · 治理流程生成失败（演示）</option>':'') + '</select></label>':'')+'<section class="op-release-summary">'+summaryHtml+'</section><div class="op-release-models">'+cards+'</div><section class="op-release-section"><h3>本次发布变更</h3><p class="op-release-note">名称、标签变更不生成新流程；后续发布新增、删除、编辑属性或调整源表、映射字段时生成新流程。</p>'+table+'</section>'+impactHtml+'<aside class="op-release-warning"><b>是否继续发布？</b><p>'+(flows.length?'本次发布将为 '+flows.length+' 个元素生成新流程，请确认变更内容及影响范围。':'本次发布不生成新流程。')+' 原发布版本保留，数据同步单独执行。</p></aside>','<label class="op-release-confirm"><input type="checkbox" data-op-release-confirm>已确认本次发布内容'+(flows.length?'与影响范围':'')+'</label><button class="btn" data-op-close>返回修改</button><button class="btn primary" data-op-release-continue disabled>继续发布</button>');
     mask.querySelector('.op-dialog').classList.add('op-release-dialog');
     if(building){
       const walker=document.createTreeWalker(mask,NodeFilter.SHOW_TEXT);
@@ -396,7 +396,7 @@
       mask.querySelector('.op-release-warning').insertAdjacentHTML('beforeend','<p>在项目中构建存储和索引。'+(personal()?'':'发布到空间需单独操作。')+'</p>');
     }
     const scenarioSelect=mask.querySelector('[data-op-example]');if(scenarioSelect){scenarioSelect.value=exampleScenario||'structure';scenarioSelect.onchange=()=>releaseReview(originalModels,scenarioSelect.value,publishOptions)}
-    const check=mask.querySelector('[data-op-release-confirm]'),button=mask.querySelector('[data-op-release-continue]');check.onchange=()=>button.disabled=!check.checked;button.onclick=()=>building?buildModels(originalModels,models):publish(models,{...publishOptions,releaseConfirmed:true});
+    const check=mask.querySelector('[data-op-release-confirm]'),button=mask.querySelector('[data-op-release-continue]');check.onchange=()=>button.disabled=!check.checked;button.onclick=()=>building?buildModels(originalModels,models,exampleMode&&exampleScenario==="failure"):publish(models,{...publishOptions,releaseConfirmed:true});
   }
   const inSpace=m=>m.status==='已发布';
   const modelAction=models=>models.length&&models.every(m=>m.version)?'更新模型':models.some(m=>m.version)?'创建/更新模型':'创建模型';
@@ -408,7 +408,7 @@
     if(pendingSpace(m))return '已提交空间发布申请';
     return '';
   }
-  function buildModels(originals,reviewed){
+  function buildModels(originals,reviewed,demoFailure=false,retryOf=null){
     const data=state(),action=modelAction(originals),time=new Date().toLocaleString('zh-CN');
     if(originals.some(m=>!canEdit(m)))return notice('需要模型编辑权限。');
     const models=originals.map((m,i)=>{
@@ -416,16 +416,27 @@
       const next={...m,name:draft?.name||m.name,api:draft?.api||m.api,desc:draft?.desc??m.desc,
         definition:draft||m.definition,status:inSpace(m)?'已发布':'已创建',version,target:m.target||target(projectPath())};
       delete next.draft;
-      const entry={id:'build-'+m.id+'-'+version,version:'V'+version,time,status:'发布成功',operator:currentApplicant(),
+      const entry={id:'build-'+m.id+'-'+version,retryOf,version:'V'+version,time,status:'发布成功',operator:currentApplicant(),
         target:m.projectName,changes:m.version?actualDefinitionRows(review):[{item:'首次创建',value:next.name}],
         impacts:impactRows(review).map(({type,name,volume})=>({type,name,volume})),props:next.definition?.properties||[],
         steps:['构建存储','构建索引','模型版本生效'].map(title=>({title,time,detail:next.name+' · V'+version}))};
+      if(demoFailure && originals.length===1 && m.version){
+        const reason='治理流程生成失败，当前模型版本未变。';
+        (data.buildHistory??=[]).push({...entry,id:entry.id+'-failed-'+Date.now(),modelId:m.id,
+          status:'发布失败',reason,canRetry:true,steps:[{title:'治理流程生成失败',detail:reason,time}]});
+        return m;
+      }
       (data.buildHistory??=[]).push({...entry,modelId:m.id});
       data.models=data.models.filter(x=>x.id!==m.id);data.models.push(next);
       if(inSpace(m))commitPublished({models:[next],target:m.target,visibility:m.visibility,applicant:currentApplicant(),spaceOnly:true},data);
       return next;
     });
     save(data);
+    if(demoFailure){
+      document.querySelector('.op-mask')?.remove();
+      return notice('治理流程生成失败，当前模型版本未变。可在历史版本中重新发布。');
+    }
+    if(retryOf)return;
     const mask=modal(action+'成功','<div class="op-names">'+models.map(m=>'<span>'+esc(m.name)+' · V'+m.version+'</span>').join('')+'</div><ol class="op-progress">'+['构建存储','构建索引','模型版本生效'].map(step=>'<li class="done"><b>✓</b>'+step+'<small>已完成</small></li>').join('')+'</ol><p class="op-note">模型已生效，数据同步可单独执行。'+(personal()?'':models.every(inSpace)?'已保留原发布空间。':'未发布到空间的模型可在项目内使用。')+'</p>','<button class="btn primary" data-op-close>完成</button>');
     if(params().get('entityView')==='edit'&&kind()==='entity'){
       mask.querySelectorAll('[data-op-close]').forEach(b=>b.addEventListener('click',()=>{location.href='knowledge-base-management.html?'+new URLSearchParams({project:project(),module:'entity'});}));
@@ -456,7 +467,7 @@
     function preview(){groups.forEach((g,i)=>{g.target=g.options[Number(mask.querySelector('[data-op-destination="'+i+'"]').value)];g.rule=config(g.target.name);mask.querySelector('[data-op-target-preview="'+i+'"]').innerHTML=P.summary(g.target)+'<h3>本体管理审批链</h3>'+chainHtml(g.rule,options.spaceOnly)});mask.querySelector('[data-op-submit]').textContent=groups.some(g=>g.rule.required)?'提交审批':options.spaceOnly?'发布到空间':'发布'}
     mask.querySelectorAll('[data-op-destination]').forEach(n=>n.onchange=preview);preview();
     if(options.back){mask.querySelector('header small').textContent='发布设置';const back=document.createElement('button');back.className='btn';back.textContent='上一步';back.dataset.ogpBack='';back.onclick=options.back;mask.querySelector('footer').prepend(back);}
-    mask.querySelector('[data-op-submit]').onclick=()=>{if(groups.some(g=>g.rule.required&&!g.rule.nodes.length))return notice('开启审批的目标空间必须配置审批节点。');const data=state();let ids=[];groups.forEach((g,i)=>{const r={spaceOnly:!!options.spaceOnly,id:'op-'+Date.now()+'-'+i,type:'publish',models:JSON.parse(JSON.stringify(g.models)),target:g.target,visibility:'public',reason:mask.querySelector('[data-op-reason]').value,rule:JSON.parse(JSON.stringify(g.rule)),node:0,votes:[],status:g.rule.required?'审批中':'发布中',project:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),applicant:currentApplicant(),created:new Date().toLocaleString('zh-CN'),started:g.rule.required?null:Date.now()};data.requests.push(r);ids.push(r.id)});save(data);showRequest(ids[0],{readOnly:true});notice('发布已提交，可在“我提交的”中查看需要审批的发布记录。')};
+    mask.querySelector('[data-op-submit]').onclick=()=>{if(groups.some(g=>g.rule.required&&!g.rule.nodes.length))return notice('开启审批的目标空间必须配置审批节点。');const data=state();let ids=[];groups.forEach((g,i)=>{const r={spaceOnly:!!options.spaceOnly,demoFailure:!!options.demoFailure,id:'op-'+Date.now()+'-'+i,type:'publish',models:JSON.parse(JSON.stringify(g.models)),target:g.target,visibility:'public',reason:mask.querySelector('[data-op-reason]').value,rule:JSON.parse(JSON.stringify(g.rule)),node:0,votes:[],status:g.rule.required?'审批中':'发布中',project:project(),projectName:document.getElementById('currentProjectName')?.textContent||project(),applicant:currentApplicant(),created:new Date().toLocaleString('zh-CN'),started:g.rule.required?null:Date.now()};data.requests.push(r);ids.push(r.id)});save(data);showRequest(ids[0],{readOnly:true});notice('发布已提交，可在“我提交的”中查看需要审批的发布记录。')};
   }
   function capabilityModel(card,type){type=P.type(type);const found=state().models.find(m=>m.api===(card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim())&&m.ownerProject===project());const model=found||{id:modelId(type,card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim()||card.dataset.agentName),type,api:card.dataset.agentRun||card.querySelector('.om-api')?.textContent.trim()||'agent',name:card.dataset.agentName||card.querySelector('h3,header b')?.textContent.trim(),ownerProject:project(),projectName:document.getElementById('currentProjectName')?.textContent.trim()||project(),ownerPath:projectPath(),status:'草稿',version:0};return model;}
   function publishCard(card,type){publish([capabilityModel(card,type)]);}
@@ -486,7 +497,7 @@
   }
   function tick() {
     const data=state();let changed=false;
-    data.requests.forEach(r=>{if(r.status==='发布中'&&Date.now()-r.started>=4500){r.finished=new Date().toLocaleString('zh-CN');r.status='已发布';commitPublished(r,data);changed=true;}});
+    data.requests.forEach(r=>{if(r.status==='发布中'&&Date.now()-r.started>=4500){r.finished=new Date().toLocaleString('zh-CN');if(r.demoFailure){r.status='发布失败';r.failureReason='治理流程生成失败，流程服务连接超时。原版本继续生效。'}else{r.status='已发布';commitPublished(r,data);}changed=true;}});
     if(changed)save(data);
   }
   function showRequest(id, options={}) {
@@ -503,6 +514,7 @@
       const phase=request.status==='已发布'?3:Math.min(2,Math.floor((Date.now()-request.started)/1500));
       body+='<ol class="op-progress">'+['构建存储','构建索引','发布模型版本'].map((s,i)=>'<li class="'+(i<phase?'done':i===phase?'active':'')+'"><b>'+(i<phase?'✓':i+1)+'</b>'+s+'<small>'+(i<phase?'已完成':i===phase?'进行中':'等待中')+'</small></li>').join('')+'</ol><p class="op-note">'+(request.status==='已发布'?'发布成功，可在目标空间查看模型资源。数据同步请在实体的数据映射或同步数据入口单独执行。':'审批已完成，正在发布；关闭窗口后任务继续执行。')+'</p>';
     }
+    if(request.failureReason)body+='<p class="op-note">'+esc(request.failureReason)+' 请在历史版本的发布记录中重新发布。</p>';
     if(request.rejection)body+='<p class="op-note">驳回原因：'+esc(request.rejection)+'</p>';
     const mask=modal(publishing?(waiting?'本体发布审批':'本体发布进度'):approvalLabel(request)+'审批',body,'<span>审批与发布状态自动保存</span><button class="btn" data-op-close>关闭</button>'+(waiting?'<button class="btn" data-op-reject>驳回（演示）</button><button class="btn primary" data-op-approve>通过（演示）</button>':''));
     mask.dataset.requestId=id;mask.dataset.readOnly=options.readOnly?'true':'false';
@@ -540,7 +552,7 @@
     location.href='knowledge-base-management.html?project='+encodeURIComponent(project())+'&module=entity&entityView=edit&entityScope='+(model.ownerProject===project()?'created':'shared')+'&entityId='+encodeURIComponent(entityId)+'&entityName='+encodeURIComponent(model.name)+'&ontologyModel='+encodeURIComponent(model.id);
   }
   function editSimple(model,readOnly=false) {
-    const mask=modal((readOnly?'查看':'编辑')+label(model.type),' <label class="op-field">名称<input data-op-name value="'+esc(model.name)+'"></label><label class="op-field">说明<textarea>'+esc(model.desc||'')+'</textarea></label>','<button class="btn" data-op-close>取消</button><button class="btn primary" data-op-save>保存草稿</button>');
+    const mask=modal((readOnly?'查看':'编辑')+label(model.type),' <label class="op-field">名称<input data-op-name value="'+esc(model.draft?.name||model.name)+'"></label><label class="op-field">说明<textarea>'+esc(model.draft?.desc||model.desc||'')+'</textarea></label>','<button class="btn" data-op-close>取消</button><button class="btn primary" data-op-save>保存草稿</button>');
     if(readOnly){mask.querySelector('.op-dialog').classList.add('osp-readonly');mask.querySelectorAll('input,textarea,[data-op-save]').forEach(el=>el.disabled=true);return;}
     mask.querySelector('[data-op-save]').onclick=()=>{const data=state(),draft={name:mask.querySelector('input').value.trim(),api:model.api,desc:mask.querySelector('textarea').value};if(!draft.name)return notice('请填写名称。');const copy=model.version?Object.assign({},model,{draft}):Object.assign({},model,draft);data.models=data.models.filter(m=>m.id!==copy.id);data.models.push(copy);save(data);mask.remove();};
   }
@@ -921,6 +933,26 @@
   window.addEventListener('change',e=>{if(e.target.matches('.om-batch-card-check,[data-op-level],[data-op-origin],[data-op-graph-level]')||e.target.closest('#projectSemanticGraph .semantic-toolbar'))schedule();});
   window.addEventListener('input',e=>{if(e.target.closest('#projectSemanticGraph .semantic-toolbar'))schedule();});
   window.addEventListener('storage',schedule);
+  function retryPublication(card,id) {
+    const model=cardModel(card,'entity'),data=state();
+    const failedBuild=data.buildHistory?.filter(r=>r.modelId===model.id).at(-1);
+    if(failedBuild?.id===id&&failedBuild.canRetry&&failedBuild.version==='V'+(Number(model.version)+1)){
+      if(!canEdit(model)||model.draft)return false;
+      buildModels([model],[publicationExample(model,'structure')],false,id);
+      return true;
+    }
+    const attempts=data.requests.filter(r=>r.type==='publish'&&r.project===project()&&r.models.some(m=>m.id===model.id));
+    const prev=attempts.at(-1);
+    if(!prev||!prev.models[0].generateNewFlow||prev.id!==id||!['失败','发布失败'].includes(prev.status)||!canEdit(model)||personal()||prev.models.length!==1||prev.models[0].version!==model.version) return false;
+    const started=Date.now();
+    const retry={...prev,id:'op-'+started+'-retry',retryOf:id,applicant:currentApplicant(),created:new Date(started).toLocaleString('zh-CN'),started,status:'发布中',demoFailure:false};
+    delete retry.finished;
+    delete retry.failureReason;
+    delete retry.error;
+    data.requests.push(retry);
+    save(data);
+    return true;
+  }
   function publicationHistory(card) {
     const model=cardModel(card,'entity');
     const data=state();
@@ -930,18 +962,19 @@
         const version='V'+(Number(m.version||0)+1);
         const status=r.status==='已发布'?'发布成功':r.status==='失败'?'发布失败':r.status;
         const time=r.finished||r.created, reason=r.rejection||r.error||r.failureReason||'';
-        const steps=[{time:r.created,title:'提交发布申请',detail:r.reason||m.name}];
+        const steps=[{time:r.created,title:r.retryOf?'重新发布':'提交发布申请',detail:r.retryOf?'沿用 '+version+' 的配置，原记录 '+r.retryOf:r.reason||m.name}];
         if(r.started)steps.push({time:new Date(r.started).toLocaleString('zh-CN'),title:'开始发布',detail:r.rule?.required?'审批通过':'无需审批'});
+        if(m.generateNewFlow&&r.finished&&status==='发布成功')steps.push({time,title:'生成治理流程',detail:'治理流程生成完成'});
         if(r.finished||!['审批中','发布中'].includes(status))steps.push({time,title:status,detail:reason||(status==='发布成功'?m.name+' 已切换至 '+version:status)});
-        return {id:r.id,version,status,time,operator:r.applicant,target:r.target?.path,reason,steps,
+        return {id:r.id,retryOf:r.retryOf,canRetry:!!m.generateNewFlow&&!personal()&&canEdit(model)&&r.models.length===1&&m.version===model.version,version,status,time,operator:r.applicant,target:r.target?.path,reason,steps,
           impacts:m.releaseImpacts,changes:m.releaseChanges?.length?m.releaseChanges:!m.version?[{item:'首次发布',value:m.name}]:[],
           props:m.definition?.properties||[]};
       })).reverse();
     return builds.concat(legacy);
   }
-  window.KnoraOntologyPublication={publishSpace,spaceIssue,modelAction,publicationHistory,saveModelConfiguration,portalItems,showRequest,requestResources,publishCard,publish,catalog,canEdit,projectPath,project,personal,bindApproval,publishBuilder,saveDraft,canEditId,target,accessible,config,currentModel,modelForCard:(card,type='entity')=>cardModel(card,type)};
+  window.KnoraOntologyPublication={state,save,openEditor,retryPublication,publishSpace,spaceIssue,modelAction,publicationHistory,saveModelConfiguration,portalItems,showRequest,requestResources,publishCard,publish,catalog,canEdit,projectPath,project,personal,bindApproval,publishBuilder,saveDraft,canEditId,target,accessible,config,currentModel,modelForCard:(card,type='entity')=>cardModel(card,type)};
   const observer=new MutationObserver(schedule);observer.observe(document.getElementById('ontologyModulePage')||document.getElementById('content')||document.body,{childList:true,subtree:true});
-  setInterval(()=>{tick();const mask=document.querySelector('.op-mask[data-request-id]');if(mask){const r=state().requests.find(r=>r.id===mask.dataset.requestId);if(r&&(r.status==='发布中'||(r.status==='已发布'&&!mask.textContent.includes('发布成功'))))showRequest(r.id,{readOnly:mask.dataset.readOnly==='true'});}},1000);
+  setInterval(()=>{tick();const mask=document.querySelector('.op-mask[data-request-id]');if(mask){const r=state().requests.find(r=>r.id===mask.dataset.requestId);if(r&&(r.status==='发布中'||(r.status==='发布失败'&&!mask.textContent.includes('发布失败'))||(r.status==='已发布'&&!mask.textContent.includes('发布成功'))))showRequest(r.id,{readOnly:mask.dataset.readOnly==='true'});}},1000);
   // Support the drawer opened before this deferred script ran.
   document.querySelectorAll('.spm-mask').forEach(mask=>{const title=mask.querySelector('.spm-drawer h2');if(title)bindApproval(mask,title.textContent);});
   window.addEventListener('resize',schedule);

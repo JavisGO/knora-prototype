@@ -19,21 +19,16 @@ function agentEdit(card){var name=card.dataset.agentName||card.querySelector('he
 function publishModal(kind,card){var name=kind==='agent'?(card.dataset.agentName||card.querySelector('header b').textContent):(card.querySelector('h3')||{}).textContent||resourceKindLabel(kind),target=projectSpace(),label=resourceKindLabel(kind),mask=document.createElement('div');mask.className='oac-mask';mask.innerHTML='<section class="oac-dialog fixed-publish"><header><div><h2>发布'+esc(label)+'到项目所属空间</h2><p>'+esc(name)+' · 发布目标由项目归属自动确定，不支持修改</p></div><button class="oac-close" data-oac-close>×</button></header><main class="oac-publish-fixed"><section class="oac-fixed-target"><i>空</i><div><small>项目所属空间</small><h3>'+esc(target.name)+'</h3><p>'+esc(target.path)+'</p></div><em>固定目标</em></section><section class="oac-fixed-message"><b>发布说明</b><p>将此'+esc(label)+'发布到 <strong>'+esc(target.name)+'</strong> 空间。审批通过后，资源会出现在知识门户“资源管理”的对应空间中，由该空间节点管理员进行后续授权与共享操作。</p></section><section class="oac-approval"><h3>审批链路</h3><div class="oac-chain"><span><b>1</b>陈宇提交</span><i>→</i><span><b>2</b>'+esc(target.name)+'管理员审批</span><i>→</i><span><b>3</b>发布至'+(kind==='agent'?'智能体':'本体资源')+'目录</span></div><label>申请说明<textarea>用于项目能力在所属空间内发布与复用。</textarea></label><div class="oac-approval-note">目标空间来自当前项目配置；审批通过后由空间管理员继续管理资源权限。</div></section></main><footer><span>发布范围固定为当前项目所属空间。</span><button class="oac-button" data-oac-close>取消</button><button class="oac-button primary" data-oac-publish-submit>提交发布申请</button></footer></section>';mask._kind=kind;mask._resource=name;mask._target=target;mask._card=card;document.body.appendChild(mask)}
 function entityAuth(card){var name=(card.querySelector('h3')||{}).textContent||'实体';var mask=document.createElement('div');mask.className='oac-mask';mask.innerHTML='<section class="oac-dialog"><header><div><h2>授权实体 · '+esc(name)+'</h2><p>按用户或角色授予实体及其属性的查看、使用权限。</p></div><button class="oac-close" data-oac-close>×</button></header><nav class="oac-auth-tabs"><button class="active">按用户授权</button><button>按角色授权</button></nav><main class="oac-auth-body"><div class="oac-auth-org"><b>选择空间</b><select><option>赛力斯集团（企业级）</option><option>市场营销域</option><option>客户运营部</option></select><span>切换后，下方用户列表同步更新</span></div><div class="oac-auth-list"><div class="oac-auth-row header"><span></span><span>用户</span><span>所属空间</span><span>授权范围</span></div>'+[['陈凯','客户运营部'],['王敏','市场营销域'],['刘欣','客户运营部']].map(function(x){return '<label class="oac-auth-row"><input type="checkbox"><span>'+x[0]+'</span><span>'+x[1]+'</span><select><option>全部属性</option><option>指定属性</option></select></label>'}).join('')+'</div></main><footer><span>授权不改变资源所属项目和空间。</span><button class="oac-button" data-oac-close>取消</button><button class="oac-button primary" data-oac-auth-save>确认授权</button></footer></section>';document.body.appendChild(mask)}
 function historyLogContent(log){
-var lines=[log.time+' INFO PublicationRunner: version='+log.version+' operator='+log.operator,log.time+' INFO PublicationRunner: target='+log.target];
-log.steps.forEach(function(step){lines.push(step.time+' INFO PublicationRunner: '+step.title);lines.push(step.time+' INFO PublicationRunner: '+step.detail)});
-lines.push(log.time+(log.status==='发布失败'?' ERROR':' INFO')+' PublicationRunner: '+log.status,'','{','  "version": "'+log.version+'",','  "status": "'+log.status+'",','  "operator": "'+log.operator+'",','  "finishedAt": "'+log.time+'"','}');
-return '<div class="oac-log-console" tabindex="0" role="region" aria-label="发布执行日志">'+lines.map(function(line,i){return '<div class="oac-log-line"><span class="oac-log-number" aria-hidden="true">'+(i+1)+'</span><code class="'+(line.trim().charAt(0)==='"'?'oac-log-value':'')+'">'+esc(line||' ')+'</code></div>'}).join('')+'</div>';
+const start=log.steps[0]?.time||log.time;
+const lines=[start+' INFO PublicationRunner: version='+log.version+' operator='+log.operator,start+' INFO PublicationRunner: target='+log.target];
+for(const step of log.steps){
+  const level=step.title==='发布失败'?'ERROR':'INFO';
+  lines.push(step.time+' '+level+' PublicationRunner: '+step.title+' · '+step.detail);
 }
-function historyLogDrawer(mask,name,log){
-var drawer=document.createElement('section'),currentLog=log;drawer.className='oac-history-log-mask';
-var refreshIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.4 5.7"/></svg>',expandIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>';
-drawer.innerHTML='<aside class="oac-history-log-drawer" role="dialog" aria-modal="true" aria-label="查看发布日志"><header><div><h2>查看日志</h2><p id="oacHistoryLogTitle"></p></div><div class="oac-log-tools"><button type="button" data-log-refresh aria-label="刷新日志" title="刷新日志">'+refreshIcon+'</button><button type="button" data-log-expand aria-label="展开日志" title="展开日志" aria-pressed="false">'+expandIcon+'</button><button type="button" data-oac-history-log-close aria-label="关闭日志" title="关闭">×</button></div></header><main id="oacHistoryLogBody"></main><span class="oac-log-feedback" role="status"></span></aside>';
-function render(nextLog){currentLog=nextLog;if(!drawer.isConnected)mask.appendChild(drawer);drawer.querySelector('#oacHistoryLogTitle').textContent=name+' · '+nextLog.version;drawer.querySelector('#oacHistoryLogBody').innerHTML=historyLogContent(nextLog)}
-drawer.querySelector('[data-oac-history-log-close]').onclick=function(){drawer.remove();mask.querySelector('[data-oac-history-log]')?.focus()};
-drawer.querySelector('[data-log-refresh]').onclick=function(){render(currentLog);drawer.querySelector('.oac-log-feedback').textContent='日志已刷新'};
-drawer.querySelector('[data-log-expand]').onclick=function(){var expanded=drawer.classList.toggle('is-expanded');this.setAttribute('aria-pressed',String(expanded));this.setAttribute('aria-label',expanded?'还原日志':'展开日志');this.title=expanded?'还原日志':'展开日志'};
-drawer.addEventListener('click',function(event){if(event.target===drawer)drawer.remove()});drawer.addEventListener('keydown',function(event){if(event.key==='Escape'){event.stopPropagation();drawer.querySelector('[data-oac-history-log-close]').click()}});
-render(log);drawer.querySelector('[data-oac-history-log-close]').focus();return {render:render};
+if(!['审批中','发布中'].includes(log.status)){
+  lines.push('',...JSON.stringify({version:log.version,status:log.status,operator:log.operator,finishedAt:log.time},null,2).split('\n'));
+}
+return '<div class="oac-log-console" tabindex="0" role="region" aria-label="发布执行日志">'+lines.map(function(line,i){return '<div class="oac-log-line"><span class="oac-log-number" aria-hidden="true">'+(i+1)+'</span><code class="'+(line.trim().charAt(0)==='"'?'oac-log-value':'')+'">'+esc(line||' ')+'</code></div>'}).join('')+'</div>';
 }
 function history(card){var historyLogs={v3:{version:'V3',status:'发布成功',statusType:'success',operator:'陈宇',time:'2026-10-20 09:42',target:'赛豆企业空间 / 客户体验提升项目',steps:[{time:'2026-10-20 09:35',title:'提交发布申请',detail:'提交人：陈宇；说明：补充客户风险属性并调整枚举值。'},{time:'2026-10-20 09:37',title:'审批通过',detail:'审批人：张敏 · 客户运营部管理员；意见：影响范围已确认。'},{time:'2026-10-20 09:41',title:'模型构建完成',detail:'实体存储构建成功，新增客户风险等级、最近跟进时间属性。'},{time:'2026-10-20 09:42',title:'索引重建与版本切换',detail:'客户名称语义索引重建完成；已切换至 V3，原版本继续保留。'}]},v2:{version:'V2',status:'发布成功',statusType:'success',operator:'王敏',time:'2026-10-12 16:30',target:'赛豆企业空间 / 客户体验提升项目',steps:[{time:'2026-10-12 16:18',title:'提交发布申请',detail:'提交人：王敏；说明：扩展客户等级索引，用于经营分析查询。'},{time:'2026-10-12 16:22',title:'审批通过',detail:'审批人：张敏 · 客户运营部管理员；意见：同意发布。'},{time:'2026-10-12 16:29',title:'模型构建完成',detail:'实体存储构建成功，客户等级索引由精确索引调整为语义索引。'},{time:'2026-10-12 16:30',title:'索引重建与版本切换',detail:'索引重建成功；已切换至 V2。'}]},v1:{version:'V1',status:'发布成功',statusType:'success',operator:'陈宇',time:'2026-09-18 11:20',target:'赛豆企业空间 / 客户体验提升项目',steps:[{time:'2026-09-18 11:08',title:'提交发布申请',detail:'提交人：陈宇；说明：首次发布客户主体模型。'},{time:'2026-09-18 11:12',title:'审批通过',detail:'审批人：张敏 · 客户运营部管理员；意见：基础字段完整。'},{time:'2026-09-18 11:19',title:'模型构建完成',detail:'实体存储和基础索引构建成功。'},{time:'2026-09-18 11:20',title:'版本发布',detail:'客户主体 V1 已发布并开放查询。'}]}};
 const name=card.querySelector('h3')?.textContent.trim()||'实体';
@@ -48,33 +43,40 @@ v3.changes=[{item:'新增属性',value:'新增“客户风险等级”属性'},{
 v1.impacts=[];
 v2.impacts=[{type:'数据',name:'客户主体 · 全部实例数据',volume:'126,000'},{type:'智能体',name:'客户经营分析助手'}];
 v3.impacts=[{type:'实体',name:'产品目录'},{type:'关系',name:'客户购买产品'},{type:'事件',name:'客户等级变更事件'},{type:'数据',name:'客户主体 · 全部实例数据',volume:'128,000'},{type:'Action',name:'客户等级变更通知'},{type:'流程',name:'高风险客户处置流程'},{type:'智能体',name:'客户经营分析助手'}];
-const failed={...v2,status:'发布失败',time:'2026-10-12 16:10',reason:'客户等级索引构建失败，仍使用 V1。'};
+const failed={...v2,status:'发布失败',time:'2026-10-12 16:10',reason:'治理流程生成失败，流程服务连接超时，仍使用 V1。'};
 failed.steps=[{time:'2026-10-12 16:08',title:'提交发布申请',detail:'调整客户等级索引'},{time:failed.time,title:'发布失败',detail:failed.reason}];
 const mask=document.createElement('div');
 mask.className='oac-mask';
 mask.innerHTML='<section class="oac-dialog wide oac-versions" role="dialog" aria-label="历史版本"><header><div><h2>历史版本 · '+esc(name)+'</h2><p>查看各版本的属性结构、索引和引用信息</p></div><div class="oac-history-header-actions"><button class="oac-close" data-oac-close aria-label="关闭">×</button></div></header><main><div class="oac-history-head"><label for="oacVersion">版本</label><select id="oacVersion" data-oac-version></select><button type="button" class="oac-button oac-history-log-btn" data-oac-changes><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v6l4 2"/></svg>变更记录</button></div><div class="oac-history-table-wrap"><table class="oac-history-table"><thead><tr><th>序号</th><th>属性类型</th><th>文本最大长度</th><th>名称 / API名称</th><th>多值</th><th>索引</th><th>引用实体</th><th>PK</th><th>Title</th><th>描述</th></tr></thead><tbody></tbody></table></div></main><footer><span>历史版本只读，发布失败不影响当前生效版本。</span><button class="oac-button" data-oac-close>关闭</button></footer></section>';
+window.GraphVersions?.attach(mask,card);
 document.body.appendChild(mask);
 const select=mask.querySelector('select'),trigger=mask.querySelector('[data-oac-changes]');
-let records=[];
+let records=[],groups=[],panel,tab,opened,confirming=false;
+const latest=()=>groups.find(g=>g.version===select.value)?.attempts[0];
+const runs=()=>groups.find(g=>g.version===select.value)?.attempts||[];
+const key=r=>r.id||r.version+'-'+r.time;
+const tone=r=>r.status==='发布成功'?'ok':['发布失败','已驳回'].includes(r.status)?'error':'pending';
+const pill=r=>'<span class="vr-pill '+tone(r)+'">'+esc(r.status)+'</span>';
+const state=document.createElement('span');
+state.className='vr-state';
+select.after(state);
 function loadRecords(){
   const saved=window.KnoraOntologyPublication?.publicationHistory(card)||[];
   const customer=card.querySelector('.om-api')?.textContent.trim()==='customer_profile';
-  const includeDemo=customer&&(!saved.length||Number(saved.at(-1).version.slice(1))>3);
-  records=includeDemo?[...saved,v3,v2,failed,v1]:saved;
+  records=customer&&(!saved.length||Number(saved.at(-1).version.slice(1))>3)?[...saved,v3,v2,failed,v1]:saved;
   const current=records.find(r=>r.status==='发布成功');
-  select.disabled=!records.length;
-  if(!records.length){
-    select.replaceChildren(new Option('暂无历史版本',''));
-    mask.querySelector('tbody').innerHTML='<tr><td colspan="10">暂无历史版本快照</td></tr>';
-    return;
-  }
+  groups=Array.from(new Set(records.map(r=>r.version)),version=>({version,attempts:records.filter(r=>r.version===version)}));
   const previous=select.value;
-  select.replaceChildren(...records.map((r,i)=>new Option(r.version+' · '+r.time+'　'+(r===current?'当前发布版本':r.status),r.id||'demo'+i)));
-  if([...select.options].some(o=>o.value===previous))select.value=previous;
+  select.disabled=!groups.length;
+  select.replaceChildren(...groups.map(g=>new Option(g.version+(g.version===current?.version?' · 当前发布版本':''),g.version)));
+  if(!groups.length)select.add(new Option('暂无历史版本',''));
+  if(groups.some(g=>g.version===previous))select.value=previous;
   renderTable();
 }
 function renderTable(){
-  const log=records[select.selectedIndex];
+  const log=latest();
+  state.innerHTML=log?pill(log)+'　'+esc(log.time):'';
+  if(!log){mask.querySelector('tbody').innerHTML='<tr><td colspan="10">暂无历史版本快照</td></tr>';return}
   mask.querySelector('tbody').innerHTML=log.props.map((row,i)=>{
     const p=Array.isArray(row)?{name:row[0],api:row[1],type:row[2],pk:row[3]==='主键',title:row[3]==='标题',multi:row[7]?.multi,index:row[7],desc:row[7]?.desc||row[8]}:row;
     const index=typeof p.index==='string'?p.index:['精确','全文','语义'].filter(k=>p.index?.[k]).join('、');
@@ -83,37 +85,77 @@ function renderTable(){
 }
 select.onchange=renderTable;
 loadRecords();
-trigger.onclick=()=>{
-  loadRecords();
-  const panel=document.createElement('section');
-  panel.className='oac-history-log-mask oac-change-mask';
-  panel.innerHTML='<aside class="oac-history-log-drawer" role="dialog" aria-modal="true" aria-label="变更记录"><header><div><h2>变更记录</h2><p>'+esc(name)+'</p></div><button class="oac-close" aria-label="关闭变更记录">×</button></header><main></main></aside>';
-  mask.appendChild(panel);
-  const main=panel.querySelector('main'),close=panel.querySelector('button');
-  function render(){
-    const r=records[select.selectedIndex];
-    if(!r){main.innerHTML='<p>暂无变更记录，提交发布后可在此查看。</p>';return}
-    const success=r.status==='发布成功',failed=['发布失败','已驳回'].includes(r.status);
-    main.innerHTML='<div class="oac-result '+(success?'ok':failed?'error':'pending')+'"><strong><i aria-hidden="true">'+(success?'✓':failed?'!':'…')+'</i>'+esc(r.status)+'</strong><button data-oac-history-log>查看详情 <span aria-hidden="true">›</span></button>'+(r.reason?'<p>'+esc(r.reason)+'</p>':'')+'</div>'+
-      '<div class="oac-release-meta"><b>'+esc(r.version)+'</b> · '+esc(r.operator)+' · '+esc(r.time)+'<p>目标空间　'+esc(r.target||'—')+'</p></div>'+
-      '<h3>本次变更 <small>'+r.changes.length+' 项</small></h3><div class="oac-change-items">'+(r.changes.map(c=>'<div><b>'+esc(c.item)+'</b><span>'+esc(c.value)+'</span></div>').join('')||'<p>暂无变更明细</p>')+'</div>'+
-      '<h3>'+(success?'影响范围':'预计影响范围')+(r.impacts?.length?' <small>'+r.impacts.length+' 项</small>':'')+'</h3>'+
-      '<div class="oac-change-items oac-impact-items">'+(r.impacts?.length?
-        '<div class="oac-impact-head"><b>影响类型</b><span>影响对象</span></div>'+r.impacts.map(item=>
-          '<div><b>'+esc(item.type)+'</b><span>'+esc(item.name)+(item.type==='数据'?'<small>实例数据数量：'+esc(item.volume?item.volume+' 条':'待统计')+'</small>':'')+'</span></div>'
-        ).join(''):'<p>'+(r.impacts?'本次发布未涉及下游对象。':'该历史版本未保存影响范围。')+'</p>')+'</div>';
-    main.querySelector('[data-oac-history-log]').onclick=()=>historyLogDrawer(mask,name,r);
-
-  }
-  function refresh(){loadRecords();render()}
-  window.addEventListener('knora:ontology-publication-updated',refresh);
-  close.onclick=()=>{window.removeEventListener('knora:ontology-publication-updated',refresh);panel.remove();trigger.focus()};
-  panel.onclick=e=>{if(e.target===panel)close.click()};
-  panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close.click()}};
-  render();close.focus();
-};
+function snapshot(r){
+  const impacts=r.impacts||[];
+  return '<h3>本次变更 <small>'+r.changes.length+' 项</small></h3><div class="oac-change-items">'+(r.changes.map(c=>'<div><b>'+esc(c.item)+'</b><span>'+esc(c.value)+'</span></div>').join('')||'<p>暂无变更明细</p>')+'</div>'+
+  '<h3>'+(r.status==='发布成功'?'影响范围':'预计影响范围')+' <small>'+impacts.length+' 项</small></h3>'+
+  '<div class="oac-change-items oac-impact-items">'+(impacts.length?'<div class="oac-impact-head"><b>影响类型</b><span>影响对象</span></div>'+impacts.map(item=>'<div><b>'+esc(item.type)+'</b><span>'+esc(item.name)+(item.type==='数据'?'<small>实例数据数量：'+esc(item.volume?item.volume+' 条':'待统计')+'</small>':'')+'</span></div>').join(''):'<p>'+(r.impacts?'本次发布未涉及下游对象。':'该历史版本未保存影响范围。')+'</p>')+'</div>';
 }
-
+function draw(){
+  const r=latest(),list=runs(),main=panel.querySelector('main');
+  if(!r){main.innerHTML='<p>暂无变更记录，提交发布后可在此查看。</p>';return}
+  panel.querySelector('header p').textContent=name+' · '+r.version;
+  const active=tab==='runs';
+  panel.querySelector('nav').innerHTML='<button data-tab="changes" aria-pressed="'+!active+'">变更记录</button><button data-tab="runs" aria-pressed="'+active+'">发布记录 <span>'+list.length+'</span></button>';
+  const canRetry=r===records[0]&&r.status==='发布失败'&&r.canRetry;
+  const summary='<div class="vr-summary '+tone(r)+'"><div><strong>'+esc(r.status)+'</strong><span>最近一次 · '+esc(r.time)+' · '+esc(r.operator)+'</span></div>'+
+    (canRetry?'<button class="vr-primary" data-retry>重新发布</button>':!active?'<button data-tab="runs">查看发布记录 ›</button>':'')+
+    (r.reason?'<p>'+esc(r.reason)+'</p>':'')+'</div>';
+  const target='<div class="vr-target">目标空间　'+esc(r.target||'—')+'</div>';
+  const confirm=confirming?'<section class="vr-confirm"><b>重新发布 '+esc(r.version)+'？</b><p>将按原配置重新生成治理流程，新增一条发布记录。版本号不变，原失败日志保留。</p><button data-cancel>取消</button><button class="vr-primary" data-submit>确认重新发布</button></section>':'';
+  main.innerHTML=summary+confirm+target+(active?'<h3>发布历程 <small>最新在前</small></h3>'+list.map((run,i)=>{
+    const on=key(run)===opened;
+    return '<article class="vr-run"><button class="vr-row" data-run="'+i+'" aria-expanded="'+on+'"><b>第 '+(list.length-i)+' 次</b>'+pill(run)+'<span>'+esc(run.time)+'　'+esc(run.operator)+'</span><em>'+(on?'收起日志 ⌃':'查看日志 ⌄')+'</em></button>'+
+      (run.reason?'<p>'+esc(run.reason)+'</p>':'')+
+      (on?'<section class="vr-log"><div><b>发布日志</b><span>'+esc(run.id||run.version+' · 第 '+(list.length-i)+' 次')+'</span><button data-refresh>刷新</button><button data-expand>'+(panel.classList.contains('is-expanded')?'还原':'展开')+'</button></div>'+historyLogContent(run)+'</section>':'')+'</article>';
+  }).join(''):snapshot(r));
+}
+function closePanel(){
+  panel.remove();panel=null;
+  trigger.focus();
+}
+function show(which){
+  tab=which;loadRecords();confirming=false;
+  opened=latest()?key(latest()):null;
+  panel=document.createElement('section');
+  panel.className='oac-history-log-mask oac-change-mask vr-panel';
+  panel.innerHTML='<aside class="oac-history-log-drawer" role="dialog" aria-modal="true" aria-label="版本详情"><header><div><h2>版本详情</h2><p></p></div><button class="oac-close" aria-label="关闭版本详情">×</button></header><nav></nav><main></main></aside>';
+  mask.appendChild(panel);
+  panel.onclick=e=>{
+    const b=e.target.closest('button');
+    if(e.target===panel||b?.matches('.oac-close'))return closePanel();
+    if(!b)return;
+    if(b.dataset.tab){tab=b.dataset.tab;confirming=false;panel.classList.remove('is-expanded');panel.querySelector('main').scrollTop=0}
+    else if(b.dataset.run!==undefined){const id=key(runs()[Number(b.dataset.run)]);opened=opened===id?null:id;if(!opened)panel.classList.remove('is-expanded')}
+    else if(b.hasAttribute('data-retry'))confirming=true;
+    else if(b.hasAttribute('data-cancel'))confirming=false;
+    else if(b.hasAttribute('data-submit')){
+      confirming=false;tab='runs';opened=null;
+      if(!window.KnoraOntologyPublication.retryPublication(card,latest().id)){loadRecords();draw();toast('无法重新发布','请检查权限及最新发布状态');return}
+    }
+    else if(b.hasAttribute('data-refresh'))loadRecords();
+    else if(b.hasAttribute('data-expand'))panel.classList.toggle('is-expanded');
+    else return;
+    draw();
+    if(b.hasAttribute('data-refresh'))panel.querySelector('[data-refresh]').textContent='已刷新';
+    if(b.dataset.run!==undefined&&opened)panel.querySelector('.vr-log')?.scrollIntoView({block:'nearest'});
+  };
+  panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closePanel()}};
+  draw();panel.querySelector('.oac-close').focus();
+}
+trigger.onclick=()=>show('changes');
+function sync(){
+  if(!mask.isConnected)return;
+  const last=latest();
+  loadRecords();
+  if(panel&&latest()&&(!last||key(latest())!==key(last)||latest()?.status!==last?.status)){
+    opened=key(latest());confirming=false;draw();
+  }
+}
+window.addEventListener('knora:ontology-publication-updated',sync);
+const cleanup=new MutationObserver(()=>{if(!mask.isConnected){cleanup.disconnect();window.removeEventListener('knora:ontology-publication-updated',sync)}});
+cleanup.observe(document.body,{childList:true});
+}
 function impactAnalysis(card){var name=(card.querySelector('h3')||{}).textContent||'当前实体',mask=document.createElement('div');mask.className='oac-mask';mask.innerHTML='<section class="oac-dialog wide oac-impact-dialog"><header><div><h2>发布前变更影响分析 · '+esc(name)+'</h2><p>系统已分析当前草稿与已发布版本的差异，请确认下游影响后再发布。</p></div><button class="oac-close" data-oac-close>×</button></header><main class="oac-impact-main"><section class="oac-impact-summary"><article><b>6</b><span>受影响能力</span></article><article><b>11</b><span>相关用户</span></article><article class="warn"><b>2</b><span>需要重点确认</span></article><article class="change"><b>4</b><span>属性变更</span></article></section><section class="oac-impact-change"><h3>本次发布变更</h3><div><span class="add">新增</span><b>客户风险等级、最近跟进时间</b><small>新增属性不会影响现有查询</small></div><div><span class="update">修改</span><b>客户等级枚举范围</b><small>A/B/C 调整为 S/A/B/C，可能影响规则条件</small></div><div><span class="index">索引</span><b>客户名称增加语义索引</b><small>发布后将重新构建索引</small></div></section><section class="oac-impact-list"><h3>下游能力与用户</h3>'+[['关系','客户所属组织','客户关系分析看板','王敏、刘欣'],['事件','客户流失预警事件','预警中心','陈凯'],['Action','客户等级变更通知','客户运营组','王敏、李萌'],['流程','高风险客户处置流程','客户运营部','陈凯、赵阳'],['智能体','客户经营分析助手','市场营销域','7 位已授权用户']].map(function(x,i){return '<article class="'+(i===2||i===4?'attention':'')+'"><i>'+esc(x[0].slice(0,2))+'</i><span><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></span><em>'+esc(x[3])+'</em><strong>'+(i===2||i===4?'需确认':'兼容')+'</strong></article>'}).join('')+'</section><aside class="oac-impact-warning"><b>发布确认</b><p>发布后将按“构建实体存储 → 构建索引 → 发布模型版本（不含数据同步）”执行。构建期间已发布版本继续可用，完成后自动切换至新版本。</p></aside></main><footer><span>建议先通知受影响能力的负责人；原型仅示意影响分析结果。</span><button class="oac-button" data-oac-close>取消</button><button class="oac-button primary" data-oac-impact-publish>确认并发布</button></footer></section>';mask._card=card;document.body.appendChild(mask)}
 function confirmAction(title,text,confirmLabel,action){var mask=document.createElement('div');mask.className='oac-mask';mask.innerHTML='<section class="oac-dialog small"><header><div><h2>'+esc(title)+'</h2></div><button class="oac-close" data-oac-close>×</button></header><main class="oac-confirm-copy">'+text+'</main><footer><span></span><button class="oac-button" data-oac-close>取消</button><button class="oac-button '+(confirmLabel==='删除'?'danger':'primary')+'" data-oac-confirm>'+esc(confirmLabel)+'</button></footer></section>';mask._confirm=action;document.body.appendChild(mask)}
 function cloneCard(card,kind){var clone=card.cloneNode(true),name=kind==='agent'?(clone.querySelector('header b')||clone.querySelector('h3')):clone.querySelector('h3');if(name)name.textContent=name.textContent+'（副本）';clone.classList.remove('oac-menu-open');clone.removeAttribute('data-oac-ready');clone.removeAttribute('data-entity-actions-v2');clone.querySelector('.oac-menu')?.remove();if(kind==='entity'){var actions=clone.querySelector('.om-card-actions');if(actions){actions.className='om-card-actions';actions.innerHTML=''}}card.after(clone);decorate();toast('复制成功','已生成“'+(name?name.textContent:'资源副本')+'”')}

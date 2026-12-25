@@ -10,7 +10,7 @@ function mount(){
       nav.dataset.qualityMounted='true';
       const group=document.createElement('div');
       group.className='quality-entry-actions';
-      group.innerHTML='<button type="button" data-quality-history>评估历史</button> <button type="button" data-quality-entry>图谱质量评估</button>';
+      group.innerHTML='<button type="button" data-quality-entry>图谱质量评估</button>';
       group.style.cssText='margin-left:auto';
       nav.append(group);
     }
@@ -18,11 +18,11 @@ function mount(){
   });
 }
 const style=document.createElement('style');
-style.textContent='.quality-entry-actions[hidden]{display:none!important}.quality-entry-actions button{background:#0962ff!important;color:white!important;border:1px solid #0962ff!important;border-radius:7px!important;padding:8px 15px!important;cursor:pointer}.quality-entry-actions button[data-quality-history]{background:white!important;color:#526580!important;border-color:#dce5f3!important;margin-right:10px}';
+style.textContent='.quality-entry-actions[hidden]{display:none!important}.quality-entry-actions button{background:#0962ff!important;color:white!important;border:1px solid #0962ff!important;border-radius:7px!important;padding:8px 15px!important;cursor:pointer}';
 document.head.append(style);
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
-  if(!button||!button.matches('[data-quality-entry],[data-quality-history]'))return;
+  if(!button||!button.matches('[data-quality-entry]'))return;
   const nav=button.closest('.semantic-view-switch');
   if(!nav)return;
   event.preventDefault();
@@ -32,7 +32,7 @@ document.addEventListener('click',event=>{
   current.searchParams.set('graphView',nav.querySelector('[data-graph-view].active')?.dataset.graphView||'semantic');
   target.searchParams.set('return',current.pathname.split('/').pop()+current.search);
   target.searchParams.set('embed','1');
-  if(button.matches('[data-quality-history]'))target.searchParams.set('mode','history');
+
   const frame=document.createElement('iframe');
   frame.id='knora-quality-modal';
   frame.title='本体质量评估';
